@@ -209,19 +209,20 @@ Staging went live on day 1 (WordPress 7.1.3 on PHP 8.5, the InternFeel theme and
 
 ### 5.3 Scheduled jobs: the cPanel cron for WP-Cron (Campus Ambassador Program, December 2026)
 
-The program's daily run (`if_amb_daily`) handles the rejection digest, the Monday progress update and the 14-day reminder. It is a WP-Cron event, and WP-Cron only runs when a visitor loads a page through PHP. LiteSpeed serves most pages from its cache, so add one cron job in cPanel, on staging and on production, so the run happens on time:
+WP-Cron runs WordPress's scheduled tasks: the program's daily run (`if_amb_daily`: the rejection digest, the Monday progress update and the 14-day reminder), backups, updates and Yoast's jobs. By default it runs only when a visitor loads a page through PHP, and LiteSpeed serves most pages from its cache. So each site has a cPanel cron job that runs `wp-cron.php` every 15 minutes, and visitors no longer trigger it.
 
-1. In `wp-config.php` (cPanel File Manager), add `define( 'DISABLE_WP_CRON', true );` above the "stop editing" line. Visitors then never trigger WP-Cron; the cron job below does instead.
-2. In cPanel → **Cron Jobs**, add a job that runs every 15 minutes (`*/15 * * * *`) with this command, using the site's own address (staging: `https://staging.internfeel.com`):
+**Done on staging and production, 8 December 2026.** To set it up again (for example after a reinstall), do it in this order:
 
-   ```sh
-   wget -q -O /dev/null "https://internfeel.com/wp-cron.php?doing_wp_cron"
-   ```
+1. In cPanel → **Advanced → Cron Jobs**, add a job with **Once Per Fifteen Minutes** (`*/15 * * * *`) and this command:
 
-   If `wget` is not available, use `curl -s -o /dev/null` with the same address.
-3. Check it: in wp-admin → Tools → Site Health → Info → WordPress Constants, check that `DISABLE_WP_CRON` is true. Then, the next morning, check that the Ambassadors → Overview tab and the ambassadors' dashboards show the day's updates.
+   | Site | Command |
+   | --- | --- |
+   | Staging | `cd $HOME/public_html/staging.internfeel.com && /opt/cpanel/ea-php85/root/usr/bin/php -q wp-cron.php >/dev/null 2>&1` |
+   | Production | `cd $HOME/public_html && /opt/cpanel/ea-php85/root/usr/bin/php -q wp-cron.php >/dev/null 2>&1` |
 
-Staging is behind cPanel Directory Privacy. If its cron job gets a 401, add the directory password to the `wget` call (`--user`, `--password`) in the cron job itself, never in the repo, or leave staging on visitor-triggered WP-Cron.
+   The job runs PHP 8.5 on the server itself rather than fetching a URL, so staging's Directory Privacy password does not get in the way and nothing secret goes in the command. If the job fails ("No such file or directory" in the cron email when `>/dev/null 2>&1` is left off), use `/usr/local/bin/php` instead.
+2. Then, in that site's `wp-config.php` (cPanel File Manager), add `define( 'DISABLE_WP_CRON', true );` above the "That's all, stop editing!" line. Adding the cron job first means there is no gap with nothing running the tasks.
+3. Check it about 30 minutes later in wp-admin → **Tools → Site Health → Status**: there should be no warning that a scheduled event is late or has failed. The Info tab's **WordPress Constants** table does not list `DISABLE_WP_CRON`, so it cannot confirm the setting. The free WP Crontrol plugin (**Tools → Cron Events**) shows each event's next run if you want to see more.
 
 ## 6. Deployment through cPanel Git Version Control
 

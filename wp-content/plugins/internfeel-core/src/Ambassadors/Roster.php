@@ -30,14 +30,15 @@ final class Roster {
 	/**
 	 * Add a student to a season as an active ambassador, with a new referral code.
 	 *
-	 * @param int  $user_id        Student.
-	 * @param int  $season_id      Season.
-	 * @param int  $college_id     College (from the college list), or 0.
-	 * @param int  $application_id Application that was approved, or 0 when an admin adds them.
-	 * @param bool $is_senior      Senior Ambassador (last season's Campus Lead).
+	 * @param int    $user_id        Student.
+	 * @param int    $season_id      Season.
+	 * @param int    $college_id     College (from the college list), or 0.
+	 * @param int    $application_id Application that was approved, or 0 when an admin adds them.
+	 * @param bool   $is_senior      Senior Ambassador (last season's Campus Lead).
+	 * @param string $name           Name to build the code from (the application's); defaults to the profile's.
 	 * @return int|\WP_Error The ambassador ID.
 	 */
-	public static function create( int $user_id, int $season_id, int $college_id = 0, int $application_id = 0, bool $is_senior = false ): int|\WP_Error {
+	public static function create( int $user_id, int $season_id, int $college_id = 0, int $application_id = 0, bool $is_senior = false, string $name = '' ): int|\WP_Error {
 		global $wpdb;
 
 		if ( ! get_userdata( $user_id ) instanceof \WP_User ) {
@@ -58,7 +59,7 @@ final class Roster {
 				'season_id'      => $season_id,
 				'application_id' => $application_id,
 				'college_id'     => $college_id,
-				'referral_code'  => self::new_code( $user_id ),
+				'referral_code'  => self::new_code( $user_id, $name ),
 				'status'         => 'active',
 				'is_senior'      => $is_senior ? 1 : 0,
 				'created_at'     => current_time( 'mysql', true ),
@@ -221,12 +222,15 @@ final class Roster {
 	/**
 	 * A new, unused code: the student's first name and four random characters, such as "asha-7k3q".
 	 *
-	 * @param int $user_id Student.
+	 * @param int    $user_id Student.
+	 * @param string $name    Name to use, or '' for the profile's.
 	 * @return string
 	 */
-	private static function new_code( int $user_id ): string {
-		$full  = (string) get_user_meta( $user_id, Fields::PREFIX . 'full_name', true );
-		$name  = '' === trim( $full ) ? self::name( $user_id ) : $full;
+	private static function new_code( int $user_id, string $name = '' ): string {
+		if ( '' === trim( $name ) ) {
+			$full = (string) get_user_meta( $user_id, Fields::PREFIX . 'full_name', true );
+			$name = '' === trim( $full ) ? self::name( $user_id ) : $full;
+		}
 		$first = sanitize_title( remove_accents( (string) strtok( trim( $name ), ' ' ) ) );
 		$first = substr( (string) preg_replace( '/[^a-z0-9]/', '', $first ), 0, 12 );
 		$first = '' === $first ? 'amb' : $first;

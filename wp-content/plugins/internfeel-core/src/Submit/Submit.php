@@ -247,6 +247,15 @@ final class Submit implements Module {
 			update_post_meta( $post_id, Fields::PREFIX . 'referrer_user_id', $referrer );
 		}
 
+		/**
+		 * An experience is being sent for review (its first submission or a resubmission). Fires
+		 * before it moves to Pending, while the author's request (and cookies) are current.
+		 *
+		 * @param int $post_id Experience.
+		 * @param int $author  Its author.
+		 */
+		do_action( 'if_experience_submitted', $post_id, $author );
+
 		delete_transient( 'if_review_waiting' );
 
 		// The review queue measures the 24-hour promise from here.

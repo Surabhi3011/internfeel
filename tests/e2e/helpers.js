@@ -110,3 +110,37 @@ export async function logInAdmin( page ) {
 	await page.locator( '#wp-submit' ).click();
 	await expect( page ).toHaveURL( /wp-admin/ );
 }
+
+/**
+ * A date relative to today as YYYY-MM-DD.
+ *
+ * @param {number} days Days from today.
+ * @return {string}
+ */
+export function day( days ) {
+	return new Date( Date.now() + days * 86_400_000 ).toISOString().slice( 0, 10 );
+}
+
+/**
+ * Create an active season through wp-admin, running from 10 days ago to 60 days ahead.
+ *
+ * @param {import('@playwright/test').Page} admin Signed-in admin.
+ * @param {string} name Season name, unique per run.
+ */
+export async function createActiveSeason( admin, name ) {
+	await admin.goto( '/wp-admin/admin.php?page=internfeel-ambassadors&tab=seasons' );
+	await admin.getByLabel( 'Name', { exact: true } ).fill( name );
+	await admin.getByLabel( 'Applications open', { exact: true } ).fill( day( -40 ) );
+	await admin.getByLabel( 'Applications close', { exact: true } ).fill( day( -11 ) );
+	await admin.getByLabel( 'Season starts', { exact: true } ).fill( day( -10 ) );
+	await admin.getByLabel( 'Season ends', { exact: true } ).fill( day( 60 ) );
+	await admin.getByLabel( 'Review ends', { exact: true } ).fill( day( 74 ) );
+	await admin.getByRole( 'button', { name: 'Create season' } ).click();
+	await expect( admin.locator( '.notice-success' ) ).toContainText( 'Season created' );
+
+	const row = admin.locator( 'tr', { hasText: name } );
+	await row.locator( 'select[name="status"]' ).selectOption( 'active' );
+	await row.getByLabel( 'I’m sure' ).check();
+	await row.getByRole( 'button', { name: 'Change' } ).click();
+	await expect( admin.locator( '.notice-success' ) ).toContainText( 'Season is now Active' );
+}

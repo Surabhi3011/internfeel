@@ -94,7 +94,6 @@ final class Admin {
 				<div class="notice <?php echo ! empty( $notice['ok'] ) ? 'notice-success' : 'notice-error'; ?> is-dismissible"><p><?php echo esc_html( (string) ( $notice['message'] ?? '' ) ); ?></p></div>
 			<?php endif; ?>
 			<style>
-				.if-amb-admin .form-table th { width: 220px; }
 				.if-amb-admin .if-amb-inline { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 				.if-amb-admin .if-amb-flag { color: #b32d2e; font-weight: 600; }
 				.if-amb-admin .if-amb-cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 16px 0; }

@@ -56,7 +56,6 @@ final class SeasonsScreen {
 						<th scope="col"><?php esc_html_e( 'Review ends', 'internfeel' ); ?></th>
 						<th scope="col"><?php esc_html_e( 'Bronze / Silver / Gold', 'internfeel' ); ?></th>
 						<th scope="col"><?php esc_html_e( 'Status', 'internfeel' ); ?></th>
-						<th scope="col"><?php esc_html_e( 'Change status', 'internfeel' ); ?></th>
 					</tr>
 				</thead>
 				<tbody>
@@ -68,20 +67,6 @@ final class SeasonsScreen {
 							<td><?php echo esc_html( Seasons::local( $season['review_ends_at'] ) ); ?></td>
 							<td><?php echo esc_html( implode( ' / ', $season['thresholds'] ) ); ?></td>
 							<td><strong><?php echo esc_html( $labels[ $season['status'] ] ?? $season['status'] ); ?></strong></td>
-							<td>
-								<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="if-amb-inline">
-									<?php Admin::form_fields( 'season_status', 'seasons' ); ?>
-									<input type="hidden" name="season_id" value="<?php echo esc_attr( (string) $season['id'] ); ?>">
-									<label class="screen-reader-text" for="if-status-<?php echo esc_attr( (string) $season['id'] ); ?>"><?php esc_html_e( 'New status', 'internfeel' ); ?></label>
-									<select id="if-status-<?php echo esc_attr( (string) $season['id'] ); ?>" name="status">
-										<?php foreach ( $labels as $key => $label ) : ?>
-											<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $key, $season['status'] ); ?>><?php echo esc_html( $label ); ?></option>
-										<?php endforeach; ?>
-									</select>
-									<label><input type="checkbox" name="confirm" value="1" required> <?php esc_html_e( 'I’m sure', 'internfeel' ); ?></label>
-									<button class="button" type="submit"><?php esc_html_e( 'Change', 'internfeel' ); ?></button>
-								</form>
-							</td>
 						</tr>
 					<?php endforeach; ?>
 				</tbody>
@@ -89,7 +74,40 @@ final class SeasonsScreen {
 			<p class="description"><?php esc_html_e( 'Moving a season to Review freezes the leaderboard and works out Campus Leads, the national top 3 and the top college for you to confirm in Rewards. Experiences only earn credit while a season is Active and between its start and end dates.', 'internfeel' ); ?></p>
 		<?php endif; ?>
 
+		<?php if ( null !== $editing ) : ?>
+			<?php self::render_status( $editing ); ?>
+		<?php endif; ?>
 		<?php self::render_form( $editing ); ?>
+		<?php
+	}
+
+	/**
+	 * Change a season's status, with an "I'm sure" tick.
+	 *
+	 * @param array<string, mixed> $season Season.
+	 */
+	private static function render_status( array $season ): void {
+		$labels = self::status_labels();
+		?>
+		<h2>
+			<?php
+			/* translators: %s: season name. */
+			echo esc_html( sprintf( __( '%s status', 'internfeel' ), (string) $season['name'] ) );
+			?>
+		</h2>
+		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="if-amb-inline">
+			<?php Admin::form_fields( 'season_status', 'seasons' ); ?>
+			<input type="hidden" name="season_id" value="<?php echo esc_attr( (string) $season['id'] ); ?>">
+			<input type="hidden" name="back_season" value="<?php echo esc_attr( (string) $season['id'] ); ?>">
+			<label for="if-season-status"><?php esc_html_e( 'New status', 'internfeel' ); ?></label>
+			<select id="if-season-status" name="status">
+				<?php foreach ( $labels as $key => $label ) : ?>
+					<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $key, $season['status'] ); ?>><?php echo esc_html( $label ); ?></option>
+				<?php endforeach; ?>
+			</select>
+			<label><input type="checkbox" name="confirm" value="1" required> <?php esc_html_e( 'I’m sure', 'internfeel' ); ?></label>
+			<button class="button button-primary" type="submit"><?php esc_html_e( 'Change status', 'internfeel' ); ?></button>
+		</form>
 		<?php
 	}
 

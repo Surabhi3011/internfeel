@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createActiveSeason, logInAdmin, rejectCookies, signUpStudent, submitExperience } from './helpers.js';
+import { createSeason, logInAdmin, rejectCookies, signUpStudent, submitExperience } from './helpers.js';
 
 // Campus Ambassador Program (docs/ambassador-program-spec.md). Phase 1: an admin runs a season and
 // adds an ambassador; a friend opens the ambassador's link, signs up and submits; the review queue
@@ -20,13 +20,11 @@ test( 'an ambassador link credits the experience a friend submits', async ( { br
 	const { email } = await signUpStudent( ambassador, `amb-${ run }` );
 
 	await logInAdmin( admin );
-	await createActiveSeason( admin, `Season ${ run }` );
-	const season = admin.locator( 'tr', { hasText: `Season ${ run }` } ).getByRole( 'link', { name: `Season ${ run }` } );
-	const seasonId = new URL( await season.getAttribute( 'href' ) ).searchParams.get( 'season' );
+	const seasonId = await createSeason( admin, `Season ${ run }` );
 
 	await admin.goto( `/wp-admin/admin.php?page=internfeel-ambassadors&tab=ambassadors&season=${ seasonId }` );
 	await admin.getByLabel( 'Student’s email' ).fill( email );
-	await admin.getByRole( 'button', { name: 'Add to this season' } ).click();
+	await admin.getByRole( 'button', { name: 'Add to this season' } ).press( 'Enter' );
 	await expect( admin.locator( '.notice-success' ) ).toContainText( 'is now an ambassador' );
 	const code = ( await admin.locator( 'tbody tr' ).last().locator( 'code' ).textContent() ).trim();
 
@@ -50,3 +48,4 @@ test( 'an ambassador link credits the experience a friend submits', async ( { br
 	await expect( row.locator( 'td' ).nth( 4 ) ).toHaveText( '1' );
 	await expect( row.locator( 'td' ).nth( 5 ) ).toHaveText( '1' );
 } );
+

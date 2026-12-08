@@ -207,6 +207,22 @@ Staging went live on day 1 (WordPress 7.1.3 on PHP 8.5, the InternFeel theme and
 3. **Legal and company pages** were created as **drafts**: Privacy policy, Terms of use, Content guidelines, Ad guidelines, About and Contact. They carry no placeholders (9 November 2026), so they can be published as they are; add the business details from plan.md section 10, item 2 and a legal review when ready. Legal pages use the **Legal page** template and never show ads.
 4. **AdSense** (production only): set `IF_ADSENSE_CLIENT` and `IF_ADSENSE_SLOTS` in `wp-config.php`. `/ads.txt` is generated from the client ID, so there is no file to upload. Keep Auto ads off in AdSense.
 
+### 5.3 Scheduled jobs: the cPanel cron for WP-Cron (Campus Ambassador Program, December 2026)
+
+The program's daily run (`if_amb_daily`) handles the rejection digest, the Monday progress update and the 14-day reminder. It is a WP-Cron event, and WP-Cron only runs when a visitor loads a page through PHP. LiteSpeed serves most pages from its cache, so add one cron job in cPanel, on staging and on production, so the run happens on time:
+
+1. In `wp-config.php` (cPanel File Manager), add `define( 'DISABLE_WP_CRON', true );` above the "stop editing" line. Visitors then never trigger WP-Cron; the cron job below does instead.
+2. In cPanel → **Cron Jobs**, add a job that runs every 15 minutes (`*/15 * * * *`) with this command, using the site's own address (staging: `https://staging.internfeel.com`):
+
+   ```sh
+   wget -q -O /dev/null "https://internfeel.com/wp-cron.php?doing_wp_cron"
+   ```
+
+   If `wget` is not available, use `curl -s -o /dev/null` with the same address.
+3. Check it: in wp-admin → Tools → Site Health → Info → WordPress Constants, check that `DISABLE_WP_CRON` is true. Then, the next morning, check that the Ambassadors → Overview tab and the ambassadors' dashboards show the day's updates.
+
+Staging is behind cPanel Directory Privacy. If its cron job gets a 401, add the directory password to the `wget` call (`--user`, `--password`) in the cron job itself, never in the repo, or leave staging on visitor-triggered WP-Cron.
+
 ## 6. Deployment through cPanel Git Version Control
 
 The server has no Node.js and the plan has no SSH access. Because the repo is public, cPanel clones it over HTTPS with no key, then runs the tasks in `.cpanel.yml`.

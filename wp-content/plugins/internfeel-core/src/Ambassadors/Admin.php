@@ -45,6 +45,7 @@ final class Admin {
 	 */
 	public static function tabs(): array {
 		$tabs = array(
+			'overview'     => array( __( 'Overview', 'internfeel' ), array( OverviewScreen::class, 'render' ) ),
 			'seasons'      => array( __( 'Seasons', 'internfeel' ), array( SeasonsScreen::class, 'render' ) ),
 			'applications' => array( __( 'Applications', 'internfeel' ), array( ApplicationsScreen::class, 'render' ) ),
 			'ambassadors'  => array( __( 'Ambassadors', 'internfeel' ), array( AmbassadorsScreen::class, 'render' ) ),

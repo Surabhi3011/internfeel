@@ -426,6 +426,17 @@ The student dashboard links to it for ambassadors.
   Capped rewards are proposed in rank order and skipped beyond the cap. Running the job again adds nothing twice. Moving back to Active drops the snapshot.
 - **Rewards tab:** shows "{used} / {cap}" for recommendations, career sessions and internship offers. Pending rewards can be marked fulfilled or skipped with a note; fulfilling beyond a cap is refused, for example after an admin lowers the cap. Ambassador of the Month and Best Experience of the Month are awarded from a list (an approved, ambassador-referred experience); both are fulfilled at once and raise a notification.
 
+**Engagement and overview (phase 6).** `Engagement` raises the spec's emails 5, 8, 9, 10 and 11 as dashboard notifications (no emails, plan.md section 4).
+- Season start goes to every ambassador in the season when it becomes Active; season results go to them when it closes, with their final tier.
+- One WP-Cron event, `if_amb_daily`, runs at 09:00 site time. A cPanel cron job triggers it (development.md 5.3). Each run:
+  - sends the **rejection digest**: referred experiences rejected since the last run, batched as one notification per ambassador, with reason categories and counts only, never the note (queued in `_if_amb_digest`)
+  - on Mondays, sends the **weekly progress** update: approved this week (from `_if_amb_credited_at`), total, rank, the gap to the next tier and the days left
+  - from 14 days before the season's end, sends the **reminder**, once per season
+- The weekly update and the reminder go only to active ambassadors who keep "Send me the weekly progress update and the end-of-season reminder" ticked in their dashboard settings (`_if_amb_updates_off` when unticked); this stands in for the spec's unsubscribe link. Each notification has an event key, so a re-run never repeats it.
+- **Overview tab:** active ambassadors, colleges covered, clicks, sign-ups, submissions, approved, the approval rate, ambassadors per tier, and a bar chart of experiences approved each day of the season, with the same numbers as a table.
+
+**Personal data.** `Privacy` adds the program to WordPress's **Tools → Export Personal Data** (applications, seasons, codes, tiers and certificate IDs) and **Erase Personal Data**. Deleting an account, or erasing it with that tool, deletes the student's applications (WhatsApp, LinkedIn and answers) and unlinks their clicks and sign-ups. It keeps their ambassador rows for the season's totals, but marks them removed and hidden from public pages, and revokes their certificates.
+
 
 ---
 

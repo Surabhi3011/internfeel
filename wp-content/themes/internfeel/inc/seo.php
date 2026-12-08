@@ -89,3 +89,28 @@ add_filter(
 	10,
 	2
 );
+
+/**
+ * The link-preview image (og:image) for pages that have no picture of their own: the home page,
+ * listings, plain pages, and experiences or blog posts without a featured image (8 December 2026).
+ * Yoast SEO asks for extra images after the page's own; this adds the default only when there are none.
+ *
+ * @param mixed $images Yoast's Open Graph image container.
+ * @return mixed
+ */
+function if_default_share_image( mixed $images ): mixed {
+	if ( is_object( $images ) && method_exists( $images, 'has_images' ) && method_exists( $images, 'add_image' ) && ! $images->has_images() ) {
+		$images->add_image(
+			array(
+				'url'    => get_theme_file_uri( 'assets/img/og-default.png' ),
+				'width'  => 1200,
+				'height' => 627,
+				'type'   => 'image/png',
+				'alt'    => __( 'InternFeel: real internship experiences from students who have been there', 'internfeel' ),
+			)
+		);
+	}
+
+	return $images;
+}
+add_filter( 'wpseo_add_opengraph_additional_images', 'if_default_share_image' );

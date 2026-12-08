@@ -136,4 +136,74 @@ class AdsSeoTest extends WP_UnitTestCase {
 		$this->assertSame( $id, Pages::draft( 'privacy-policy', 'Privacy policy', 'template-legal.php' ) );
 		$this->assertSame( 'Edited by an admin', get_post( $id )->post_content );
 	}
+
+	/**
+	 * A stand-in for Yoast's Open Graph image container.
+	 */
+	private function image_container( array $images ): object {
+		return new class( $images ) {
+			/** @var array<string, array<string, mixed>> */
+			public array $images = array();
+
+			public function __construct( array $images ) {
+				foreach ( $images as $url ) {
+					$this->images[ $url ] = array( 'url' => $url );
+				}
+			}
+
+			public function has_images(): bool {
+				return array() !== $this->images;
+			}
+
+			public function add_image( array $image ): void {
+				$this->images[ $image['url'] ] = $image;
+			}
+		};
+	}
+
+	public function test_pages_without_a_picture_get_the_default_share_image(): void {
+		$container = if_default_share_image( $this->image_container( array() ) );
+
+		$this->assertCount( 1, $container->images );
+		$image = array_values( $container->images )[0];
+		$this->assertStringEndsWith( '/assets/img/og-default.png', $image['url'] );
+		$this->assertSame( 1200, $image['width'] );
+		$this->assertSame( 627, $image['height'] );
+		$this->assertFileExists( get_theme_file_path( 'assets/img/og-default.png' ) );
+	}
+
+	public function test_a_page_with_its_own_picture_keeps_it(): void {
+		$container = if_default_share_image( $this->image_container( array( 'https://example.com/featured.jpg' ) ) );
+
+		$this->assertSame( array( 'https://example.com/featured.jpg' ), array_keys( $container->images ) );
+	}
+
+	public function test_the_share_image_hooks_into_yoast(): void {
+		$this->assertNotFalse( has_filter( 'wpseo_add_opengraph_additional_images', 'if_default_share_image' ) );
+	}
+
+	public function test_yoast_is_asked_to_rebuild_the_blog_addresses(): void {
+		$GLOBALS['if_test_yoast_resets'] = array();
+		Schema::reset_yoast_permalinks( 'if_test_fake_yoast' );
+
+		$this->assertSame( array( array( 'post-type-archive', 'if_list' ), array( 'post', 'if_list' ) ), $GLOBALS['if_test_yoast_resets'] );
+	}
+
+	public function test_nothing_happens_without_yoast(): void {
+		Schema::reset_yoast_permalinks( 'if_no_such_function' );
+		$this->addToAssertionCount( 1 );
+	}
+}
+
+/**
+ * Stands in for YoastSEO(): an object whose helpers->indexable records each reset.
+ */
+function if_test_fake_yoast(): object {
+	$indexable = new class() {
+		public function reset_permalink_indexables( ?string $type = null, ?string $subtype = null ): void {
+			$GLOBALS['if_test_yoast_resets'][] = array( $type, $subtype );
+		}
+	};
+
+	return (object) array( 'helpers' => (object) array( 'indexable' => $indexable ) );
 }

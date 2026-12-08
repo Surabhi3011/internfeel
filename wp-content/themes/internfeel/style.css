@@ -2938,3 +2938,55 @@ fieldset.if-field {
 		grid-template-columns: minmax(0, 1fr) auto;
 	}
 }
+
+/* Leaderboard and Wall of Fame. */
+.if-amb-board__tables {
+	display: grid;
+	gap: var(--if-space-6);
+}
+
+.if-amb-board caption {
+	margin-bottom: var(--if-space-2);
+	text-align: left;
+}
+
+.if-amb-wof {
+	display: grid;
+	gap: var(--if-space-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.if-amb-wof li {
+	display: grid;
+	gap: 2px;
+	padding: var(--if-space-3) var(--if-space-4);
+	background: var(--if-surface);
+	border: 1px solid var(--if-line);
+	border-left: 4px solid var(--if-teal-700);
+	border-radius: var(--if-radius);
+}
+
+.if-amb-wof span {
+	font-size: 14px;
+	color: var(--if-muted);
+}
+
+.if-amb-wof__top {
+	padding: var(--if-space-4);
+	font-weight: 700;
+	color: var(--if-teal-800);
+	background: var(--if-surface-tint);
+	border-radius: var(--if-radius);
+}
+
+@media (min-width: 720px) {
+	.if-amb-board__tables {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.if-amb-wof {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}

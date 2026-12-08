@@ -184,12 +184,17 @@ get_header();
 	<?php endif; ?>
 
 	<?php
-	/**
-	 * Section 8, the leaderboard preview.
-	 *
-	 * @param array<string, mixed>|null $season Current season.
-	 */
-	do_action( 'if_amb_landing_leaderboard', $if_season );
+	// Section 8: the leaderboard preview, hidden while applications are open and when empty.
+	if ( null !== $if_season && ! $if_open ) {
+		get_template_part(
+			'template-parts/amb-leaderboard',
+			null,
+			array(
+				'season' => $if_season,
+				'limit'  => 5,
+			)
+		);
+	}
 	?>
 
 	<section class="if-container if-amb__section">

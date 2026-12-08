@@ -48,6 +48,7 @@ final class Admin {
 			'seasons'      => array( __( 'Seasons', 'internfeel' ), array( SeasonsScreen::class, 'render' ) ),
 			'applications' => array( __( 'Applications', 'internfeel' ), array( ApplicationsScreen::class, 'render' ) ),
 			'ambassadors'  => array( __( 'Ambassadors', 'internfeel' ), array( AmbassadorsScreen::class, 'render' ) ),
+			'rewards'      => array( __( 'Rewards', 'internfeel' ), array( RewardsScreen::class, 'render' ) ),
 			'colleges'     => array( __( 'Colleges', 'internfeel' ), array( CollegesScreen::class, 'render' ) ),
 		);
 
@@ -138,6 +139,8 @@ final class Admin {
 			'college'            => array( CollegesScreen::class, 'handle' ),
 			'revoke_certificate' => array( AmbassadorsScreen::class, 'revoke' ),
 			'ambassador_note'    => array( AmbassadorsScreen::class, 'note' ),
+			'decide_reward'      => array( RewardsScreen::class, 'decide' ),
+			'award'              => array( RewardsScreen::class, 'award' ),
 		);
 
 		/**

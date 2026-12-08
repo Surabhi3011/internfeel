@@ -136,6 +136,8 @@ final class Admin {
 			'decide_application' => array( ApplicationsScreen::class, 'decide' ),
 			'bulk_applications'  => array( ApplicationsScreen::class, 'bulk' ),
 			'college'            => array( CollegesScreen::class, 'handle' ),
+			'revoke_certificate' => array( AmbassadorsScreen::class, 'revoke' ),
+			'ambassador_note'    => array( AmbassadorsScreen::class, 'note' ),
 		);
 
 		/**

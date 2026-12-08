@@ -102,10 +102,11 @@ final class Pdf {
 	/**
 	 * Render the PDF.
 	 *
-	 * @param array<string, string> $data What to print.
+	 * @param array<string, string> $data     What to print.
+	 * @param string                $template Template file in the plugin's templates/ folder.
 	 * @return string|\WP_Error PDF bytes.
 	 */
-	public static function render( array $data ): string|\WP_Error {
+	public static function render( array $data, string $template = 'certificate.php' ): string|\WP_Error {
 		if ( ! class_exists( Dompdf::class ) ) {
 			return new \WP_Error( 'if_no_dompdf', __( 'The PDF library is missing.', 'internfeel' ) );
 		}
@@ -130,7 +131,7 @@ final class Pdf {
 		$qr     = self::qr( $data['verify_url'] );
 
 		ob_start();
-		require $root . '/templates/certificate.php';
+		require $root . '/templates/' . basename( $template );
 		$html = (string) ob_get_clean();
 
 		$dompdf = new Dompdf( $options );

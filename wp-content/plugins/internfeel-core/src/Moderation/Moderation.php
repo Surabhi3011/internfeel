@@ -68,7 +68,8 @@ final class Moderation implements Module {
 			get_current_user_id(),
 			(string) $request->get_param( 'note' ),
 			(string) $request->get_param( 'field' ),
-			(string) $request->get_param( 'name' )
+			(string) $request->get_param( 'name' ),
+			(string) $request->get_param( 'category' )
 		);
 		if ( is_wp_error( $result ) ) {
 			return $result;
@@ -93,8 +94,13 @@ final class Moderation implements Module {
 		}
 		check_admin_referer( self::FORM_ACTION . '_' . $post_id );
 
-		$text   = static fn( string $key ): string => isset( $_POST[ $key ] ) ? sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
-		$result = Decisions::apply( sanitize_key( $text( 'decision' ) ), $post_id, get_current_user_id(), $text( 'note' ), sanitize_key( $text( 'field' ) ), $text( 'name' ) );
+		$text     = static fn( string $key ): string => isset( $_POST[ $key ] ) ? sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- checked above.
+		$decision = sanitize_key( $text( 'decision' ) );
+		$category = sanitize_key( $text( 'category' ) );
+		// In the queue, sending back or rejecting needs a reason category as well as the note.
+		$result = Decisions::needs_reason( $decision ) && ! array_key_exists( $category, Decisions::categories() )
+			? new \WP_Error( 'if_category_required', __( 'Choose a reason as well as writing the note.', 'internfeel' ) )
+			: Decisions::apply( $decision, $post_id, get_current_user_id(), $text( 'note' ), sanitize_key( $text( 'field' ) ), $text( 'name' ), $category );
 
 		set_transient(
 			'if_moderation_notice_' . get_current_user_id(),

@@ -381,6 +381,26 @@ Experience meta: `_if_amb_id` (the ambassador credited, 0 when none) and `_if_am
 - **Review:** the **Applications** tab filters by status and college. Approving, rejecting and waitlisting work one at a time with a note, or in bulk. Approving creates the ambassador and their code; every decision is logged.
 - **Notifications** (`Notices`, type `ambassador`) appear on the dashboard: application received, approved (with the link), rejected, waitlisted, and removed.
 
+**Credit, tiers and certificates (phase 3).**
+- **Credit** (`Credit`): a referred experience counts when `if_experience_verified` fires, which happens once it is both published and its proof is verified. The ambassador must still be active, and their season must be Active or in Review, so approvals during the review window count. `_if_amb_credited` is set to `1`, and the approved count is recounted from the database rather than incremented. When a counted experience leaves `publish` (removed, rejected, trashed or unpublished), its credit is taken back (`revoked`) and the tier check runs again. If the experience is published again and is still verified, it counts again. The first credit raises a "first experience is live" notification.
+- **Tier check** (`Tiers::check`) runs on every credit and every revocation and compares the count with the season's thresholds.
+  - A newly reached tier writes one `amb_tier_events` row (unique on ambassador and tier, so it happens exactly once), issues a certificate, adds that tier's reward rows and raises a notification.
+  - Rewards per tier: Bronze adds certificate and badge (fulfilled); Silver adds Wall of Fame (fulfilled) and live sessions (pending); Gold adds a LinkedIn recommendation and a spotlight post (pending). A recommendation beyond the season's cap is added as `skipped`.
+  - When the count falls below a tier, that tier's certificate is revoked, its pending rewards are skipped, its tier event is deleted (so reaching it again issues a new certificate) and every administrator gets a dashboard notification.
+- **Ambassador certificates** (`AmbassadorCertificates`, table `amb_certificates`):
+  - IDs are random, `IF-AMB-S{season}-` plus 8 characters from a 31-character alphabet, so they cannot be guessed or enumerated.
+  - Each new tier replaces the previous certificate (`replaced_by`). Revoking the current one makes the one it replaced current again.
+  - The PDF uses the contributor layout with the program's wording (`templates/ambassador-certificate.php`, rendered through `Pdf::render( $data, $template )`). It is kept in private storage and downloaded through `GET ambassadors/certificates/{id}` (holder or admin, valid only).
+  - `/verify/{id}/` recognises the pattern and shows the name, college, tier, season, season dates, issue date and valid or revoked, plus a link to any replacement. It shows nothing about referred experiences.
+- **Badge** (`Badge`): "Verified Ambassador – {season}" next to the name, from the newest valid, unreplaced certificate of an active ambassador. It appears on named experiences, comments and the dashboard, links to the verify page, and is never shown for anonymous posts (`if_the_amb_badge()` in the theme).
+- **Reason categories:** sending back, rejecting and rejecting proof take a reason category (`Decisions::categories()`: proof unclear, not eligible, incomplete, duplicate, against guidelines, fraud, other), stored in `_if_reason_category`. The queue requires one; REST and older callers default to Other. `if_moderation_reason` fires with the category.
+  - **Fraud** flags the referring ambassador.
+  - A referred experience's edit screen has an **Ambassador referral** box with **Remove for fraud**. It moves a published experience to Removed, which revokes its contributor certificate and the ambassador's credit, records Fraud and flags the ambassador.
+  - Removing an ambassador revokes all their certificates and skips their pending rewards.
+- **Admin, Ambassadors tab:** for each ambassador, the tier, clicks, sign-ups, approved, pending, rejected, approval rate, last activity, current certificate (with **Revoke**), an admin note and **Remove**.
+  - An ambassador is flagged after a Fraud decision, or when under 50% of at least 5 submissions are approved.
+  - **Export to CSV** lists each ambassador with their email and leaves out phone numbers. Cells that start with `=`, `+`, `-` or `@` are quoted.
+
 ---
 
 ## 6. Public interfaces

@@ -126,10 +126,10 @@ export function day( days ) {
  *
  * @param {import('@playwright/test').Page} admin Signed-in admin.
  * @param {string} name Season name, unique per run.
- * @param {{status?: string, startDays?: number}} options Status (default active) and start, in days from today.
+ * @param {{status?: string, startDays?: number, bronze?: number}} options Status (default active), start in days from today, and the Bronze threshold.
  * @return {Promise<string>} The season's ID.
  */
-export async function createSeason( admin, name, { status = 'active', startDays = -10 } = {} ) {
+export async function createSeason( admin, name, { status = 'active', startDays = -10, bronze = 5 } = {} ) {
 	await admin.goto( '/wp-admin/admin.php?page=internfeel-ambassadors&tab=seasons' );
 	await admin.getByLabel( 'Name', { exact: true } ).fill( name );
 	await admin.getByLabel( 'Applications open', { exact: true } ).fill( day( startDays - 30 ) );
@@ -137,6 +137,7 @@ export async function createSeason( admin, name, { status = 'active', startDays 
 	await admin.getByLabel( 'Season starts', { exact: true } ).fill( day( startDays ) );
 	await admin.getByLabel( 'Season ends', { exact: true } ).fill( day( startDays + 70 ) );
 	await admin.getByLabel( 'Review ends', { exact: true } ).fill( day( startDays + 84 ) );
+	await admin.getByLabel( 'Bronze threshold' ).fill( String( bronze ) );
 	// Keyboard, not a click: on phone-sized wp-admin the stacked form table can sit over the button.
 	await admin.getByRole( 'button', { name: 'Create season' } ).press( 'Enter' );
 	await expect( admin.locator( '.notice-success' ) ).toContainText( 'Season created' );

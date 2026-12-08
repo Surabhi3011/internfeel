@@ -89,7 +89,8 @@ final class Engagement {
 		if ( null === $ambassador || 'not_approved' !== Credit::referral_status( $post_id ) ) {
 			return;
 		}
-		$queue   = (array) get_user_meta( $ambassador['user_id'], self::DIGEST_META, true );
+		$queue   = get_user_meta( $ambassador['user_id'], self::DIGEST_META, true );
+		$queue   = is_array( $queue ) ? $queue : array();
 		$queue[] = $category;
 		update_user_meta( $ambassador['user_id'], self::DIGEST_META, array_values( $queue ) );
 	}
@@ -108,7 +109,8 @@ final class Engagement {
 		$labels = Decisions::categories();
 		foreach ( $users as $user_id ) {
 			$user_id = (int) $user_id;
-			$queue   = array_filter( (array) get_user_meta( $user_id, self::DIGEST_META, true ), 'is_string' );
+			$stored  = get_user_meta( $user_id, self::DIGEST_META, true );
+			$queue   = array_filter( is_array( $stored ) ? $stored : array(), static fn( mixed $item ): bool => is_string( $item ) && '' !== $item );
 			delete_user_meta( $user_id, self::DIGEST_META );
 			if ( array() === $queue ) {
 				continue;

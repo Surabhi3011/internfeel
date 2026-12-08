@@ -30,6 +30,7 @@ final class Api {
 		$routes = array(
 			'/ambassadors/apply'       => array( self::class, 'apply' ),
 			'/ambassadors/email-check' => array( self::class, 'email_check' ),
+			'/ambassadors/settings'    => array( self::class, 'settings' ),
 		);
 		foreach ( $routes as $route => $callback ) {
 			register_rest_route(
@@ -93,6 +94,32 @@ final class Api {
 		$redirect = 'local' === wp_get_environment_type() && '' !== $link ? $link : add_query_arg( 'sent', '1', Pages::url( 'apply' ) );
 
 		return new \WP_REST_Response( array( 'redirect' => $redirect ), 200 );
+	}
+
+	/**
+	 * POST ambassadors/settings: the dashboard's settings (leaderboard opt-out, weekly updates).
+	 *
+	 * @param \WP_REST_Request $request The request.
+	 * @phpstan-param \WP_REST_Request<array<string, mixed>> $request
+	 * @return \WP_REST_Response|\WP_Error
+	 */
+	public static function settings( \WP_REST_Request $request ): \WP_REST_Response|\WP_Error {
+		$ambassador = Roster::for_user( get_current_user_id() );
+		if ( null === $ambassador || 'active' !== $ambassador['status'] ) {
+			return Rest::error( 'if_amb_not_ambassador', __( 'Only active ambassadors have these settings.', 'internfeel' ), 403 );
+		}
+		$on = static fn( string $key ): bool => in_array( (string) $request->get_param( $key ), array( '1', 'on', 'true' ), true );
+		Roster::update( $ambassador['id'], array( 'leaderboard_opt_out' => $on( 'leaderboard_opt_out' ) ? 1 : 0 ) );
+
+		/**
+		 * The ambassador saved their dashboard settings.
+		 *
+		 * @param int              $id      Ambassador ID.
+		 * @param \WP_REST_Request $request The request.
+		 */
+		do_action( 'if_amb_settings_saved', $ambassador['id'], $request );
+
+		return new \WP_REST_Response( array( 'redirect' => add_query_arg( 'saved', '1', Pages::url( 'dashboard' ) ) . '#if-amb-settings' ), 200 );
 	}
 
 	/**

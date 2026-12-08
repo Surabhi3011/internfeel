@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'IF_THEME_VERSION', '0.3.4' );
+define( 'IF_THEME_VERSION', '0.3.5' );
 
 require_once __DIR__ . '/inc/template-tags.php';
 require_once __DIR__ . '/inc/ads.php';
@@ -61,6 +61,9 @@ function if_theme_assets(): void {
 	}
 	if ( is_page( 'dashboard' ) ) {
 		wp_enqueue_script_module( 'internfeel-dashboard', get_theme_file_uri( 'assets/js/dashboard.js' ), array(), IF_THEME_VERSION );
+	}
+	if ( 'dashboard' === if_amb_page() ) {
+		wp_enqueue_script_module( 'internfeel-ambassadors', get_theme_file_uri( 'assets/js/ambassadors.js' ), array(), IF_THEME_VERSION );
 	}
 	if ( is_page( 'submit' ) ) {
 		wp_enqueue_script_module( 'internfeel-submit', get_theme_file_uri( 'assets/js/submit.js' ), array(), IF_THEME_VERSION );

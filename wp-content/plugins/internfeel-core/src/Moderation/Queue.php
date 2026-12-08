@@ -211,6 +211,7 @@ final class Queue {
 			.if-review__excerpt { margin: 0 0 12px; max-width: 60rem; }
 			.if-review__form { display: grid; gap: 8px; max-width: 40rem; }
 			.if-review__form textarea { width: 100%; }
+			.if-review__form select { width: 100%; max-width: 100%; }
 			.if-review__buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 			.if-review__suggestion { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 		</style>

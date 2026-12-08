@@ -116,7 +116,7 @@ final class Decisions {
 			'incomplete'    => __( 'Incomplete or too short', 'internfeel' ),
 			'duplicate'     => __( 'Duplicate', 'internfeel' ),
 			'guidelines'    => __( 'Against the content guidelines', 'internfeel' ),
-			'fraud'         => __( 'Fraud (forged proof, fake account, written for someone else)', 'internfeel' ),
+			'fraud'         => __( 'Fraud', 'internfeel' ),
 			'other'         => __( 'Other', 'internfeel' ),
 		);
 	}

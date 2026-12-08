@@ -435,6 +435,8 @@ The student dashboard links to it for ambassadors.
 - The weekly update and the reminder go only to active ambassadors who keep "Send me the weekly progress update and the end-of-season reminder" ticked in their dashboard settings (`_if_amb_updates_off` when unticked); this stands in for the spec's unsubscribe link. Each notification has an event key, so a re-run never repeats it.
 - **Overview tab:** active ambassadors, colleges covered, clicks, sign-ups, submissions, approved, the approval rate, ambassadors per tier, and a bar chart of experiences approved each day of the season, with the same numbers as a table.
 
+**Personal data.** `Privacy` adds the program to WordPress's **Tools → Export Personal Data** (applications, seasons, codes, tiers and certificate IDs) and **Erase Personal Data**. Deleting an account, or erasing it with that tool, deletes the student's applications (WhatsApp, LinkedIn and answers) and unlinks their clicks and sign-ups. It keeps their ambassador rows for the season's totals, but marks them removed and hidden from public pages, and revokes their certificates.
+
 
 ---
 

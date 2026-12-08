@@ -198,4 +198,41 @@ class AmbassadorsEngagementTest extends WP_UnitTestCase {
 		$this->assertSame( 1, $daily[ wp_date( 'Y-m-d' ) ] );
 		$this->assertSame( 1, array_sum( $daily ) );
 	}
+
+	public function test_deleting_an_account_removes_program_data(): void {
+		require_once ABSPATH . 'wp-admin/includes/user.php';
+		global $wpdb;
+
+		$season     = $this->season();
+		$ambassador = $this->ambassador( $season );
+		$wpdb->insert(
+			\InternFeel\Ambassadors\Tables::name( 'amb_applications' ),
+			array(
+				'user_id'         => $ambassador['user_id'],
+				'season_id'       => $season,
+				'full_name'       => 'Asha Rao',
+				'email'           => 'asha@example.com',
+				'whatsapp'        => '+919876543210',
+				'city'            => 'Pune',
+				'course'          => 'BBA',
+				'year_of_study'   => '2',
+				'graduation_year' => 2028,
+				'linkedin_url'    => 'https://www.linkedin.com/in/x',
+				'reach'           => '0-10',
+				'why'             => 'Because',
+				'how'             => 'Groups',
+				'status'          => 'approved',
+				'created_at'      => current_time( 'mysql', true ),
+			)
+		);
+		$export = \InternFeel\Ambassadors\Privacy::export( get_userdata( $ambassador['user_id'] )->user_email );
+		$this->assertStringContainsString( '+919876543210', (string) wp_json_encode( $export ) );
+
+		wp_delete_user( $ambassador['user_id'] );
+
+		$this->assertNull( \InternFeel\Ambassadors\Applications::for_user( $ambassador['user_id'], $season ) );
+		$row = Roster::get( $ambassador['id'] );
+		$this->assertSame( 'removed', $row['status'] );
+		$this->assertTrue( $row['leaderboard_opt_out'] );
+	}
 }

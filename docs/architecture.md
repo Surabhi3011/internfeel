@@ -451,6 +451,7 @@ The old install was probably compromised, so the new site starts clean and stays
   - The experience title is the H1, with a unique Yoast title and description on every page.
   - Article and Review schema on experience pages.
   - The XML sitemap lists only experiences, hubs, blog posts and static pages.
+  - Link previews (og:image): a page's own picture when it has one; otherwise the theme's `assets/img/og-default.png` (1200 × 627), added through Yoast's `wpseo_add_opengraph_additional_images` filter.
   - Dashboard, submit, join and staging pages are `noindex`.
 
 ---

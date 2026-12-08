@@ -11,6 +11,7 @@ namespace InternFeel;
 
 use InternFeel\Auth\Roles;
 use InternFeel\Certificates\Certificates;
+use InternFeel\Content\Content;
 use InternFeel\Content\Pages;
 
 defined( 'ABSPATH' ) || exit;
@@ -116,7 +117,30 @@ final class Schema {
 			11 => static function (): void {
 				flush_rewrite_rules( false );
 			},
+			// Yoast SEO kept the Blog archive's old /lists/ address as its canonical URL: rebuild those links.
+			12 => static function (): void {
+				self::reset_yoast_permalinks();
+			},
 		);
+	}
+
+	/**
+	 * Ask Yoast SEO to work out the Blog's addresses again (archive and posts). It stores each page's
+	 * URL and does not notice when a post type's slug changes. Nothing happens without Yoast.
+	 *
+	 * @param string $yoast The function that returns Yoast's main object; a stand-in in tests.
+	 */
+	public static function reset_yoast_permalinks( string $yoast = 'YoastSEO' ): void {
+		if ( ! is_callable( $yoast ) ) {
+			return;
+		}
+
+		$main   = $yoast();
+		$helper = is_object( $main ) ? ( $main->helpers->indexable ?? null ) : null;
+		if ( is_object( $helper ) && method_exists( $helper, 'reset_permalink_indexables' ) ) {
+			$helper->reset_permalink_indexables( 'post-type-archive', Content::LIST_TYPE );
+			$helper->reset_permalink_indexables( 'post', Content::LIST_TYPE );
+		}
 	}
 
 	/**

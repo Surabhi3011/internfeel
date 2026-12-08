@@ -99,7 +99,7 @@ class AmbassadorsTiersTest extends WP_UnitTestCase {
 		Decisions::apply( 'verify', $post, $this->admin );
 	}
 
-	private function count(): int {
+	private function approved_count(): int {
 		return Roster::get( $this->ambassador )['approved_count'];
 	}
 
@@ -107,14 +107,14 @@ class AmbassadorsTiersTest extends WP_UnitTestCase {
 		$post = $this->referred();
 
 		Decisions::apply( 'approve', $post, $this->admin );
-		$this->assertSame( 0, $this->count(), 'Published but not verified yet.' );
+		$this->assertSame( 0, $this->approved_count(), 'Published but not verified yet.' );
 
 		Decisions::apply( 'verify', $post, $this->admin );
-		$this->assertSame( 1, $this->count() );
+		$this->assertSame( 1, $this->approved_count() );
 
 		Decisions::maybe_count_verified( $post );
 		Credit::credit( $post );
-		$this->assertSame( 1, $this->count(), 'Counted once.' );
+		$this->assertSame( 1, $this->approved_count(), 'Counted once.' );
 		$this->assertStringContainsString( 'first referred experience is live', Notify::all( $this->user )[0]['message'] );
 	}
 
@@ -122,7 +122,7 @@ class AmbassadorsTiersTest extends WP_UnitTestCase {
 		$post = $this->referred();
 		Decisions::apply( 'reject', $post, $this->admin, 'The offer letter is unreadable.', '', '', 'proof_unclear' );
 
-		$this->assertSame( 0, $this->count() );
+		$this->assertSame( 0, $this->approved_count() );
 		$this->assertSame( 'proof_unclear', get_post_meta( $post, Decisions::CATEGORY_META, true ) );
 		$this->assertSame( 'not_approved', Credit::referrals( $this->ambassador )[0]['status'] );
 		$this->assertSame( 'proof_unclear', Credit::referrals( $this->ambassador )[0]['category'] );
@@ -254,7 +254,7 @@ class AmbassadorsTiersTest extends WP_UnitTestCase {
 		Seasons::set_status( $this->season, 'closed', $this->admin );
 		$this->approve( $this->referred() );
 
-		$this->assertSame( 0, $this->count() );
+		$this->assertSame( 0, $this->approved_count() );
 	}
 
 	public function test_credit_in_the_review_window_still_counts(): void {
@@ -262,7 +262,7 @@ class AmbassadorsTiersTest extends WP_UnitTestCase {
 		Seasons::set_status( $this->season, 'review', $this->admin );
 		$this->approve( $post );
 
-		$this->assertSame( 1, $this->count() );
+		$this->assertSame( 1, $this->approved_count() );
 	}
 
 	public function test_the_ambassadors_own_or_unreferred_experiences_never_count(): void {
@@ -276,7 +276,7 @@ class AmbassadorsTiersTest extends WP_UnitTestCase {
 		update_post_meta( $own, '_if_verification_status', 'pending' );
 		$this->approve( $own );
 
-		$this->assertSame( 0, $this->count() );
+		$this->assertSame( 0, $this->approved_count() );
 	}
 
 	public function test_the_ambassador_certificate_renders_as_a_pdf(): void {

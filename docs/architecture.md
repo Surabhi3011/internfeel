@@ -401,6 +401,21 @@ Experience meta: `_if_amb_id` (the ambassador credited, 0 when none) and `_if_am
   - An ambassador is flagged after a Fraud decision, or when under 50% of at least 5 submissions are approved.
   - **Export to CSV** lists each ambassador with their email and leaves out phone numbers. Cells that start with `=`, `+`, `-` or `@` are quoted.
 
+**Ambassador dashboard (phase 4).** `/ambassadors/dashboard/` is for active ambassadors only. Visitors who are signed out are asked to log in; removed ambassadors see their removal reason; other students see a link to the program page. The page is never cached or indexed. It shows:
+- the season and a countdown to its end
+- the current tier, "N of M to {next tier}" with a progress bar, and the rank in the season and at the college (`Leaderboard`; tie-breakers: approved, then approval rate, then the earlier `last_credit_at`)
+- clicks, sign-ups, submitted, pending, approved and not approved
+- the link, with **Copy link** (`assets/js/ambassadors.js`, `data-if-copy-from`) and a QR code as a PNG data URI with **Download** (`ShareKit::qr`)
+- the season's WhatsApp community link
+- the four share templates with the link and college filled in, each with **Copy**, and a share link for WhatsApp and LinkedIn
+- the referred experiences, as date, "Contributor" or "Anonymous contributor", status, and for those not approved the reason category. `Credit::referrals()` returns only those fields, never the author, title, text or proof.
+- certificates, with **Download PDF** and **Copy verification link**
+- the guidelines
+- settings: the leaderboard opt-out (`POST ambassadors/settings`)
+
+The student dashboard links to it for ambassadors.
+
+
 ---
 
 ## 6. Public interfaces

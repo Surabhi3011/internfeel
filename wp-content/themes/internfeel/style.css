@@ -2806,3 +2806,135 @@ fieldset.if-field {
 	outline: 3px solid var(--if-focus);
 	outline-offset: 2px;
 }
+
+/* Ambassador dashboard (/ambassadors/dashboard/). */
+.if-amb-dash {
+	display: grid;
+	gap: var(--if-space-4);
+	max-width: 60rem;
+	padding-block: 32px 48px;
+}
+
+.if-amb-dash__head {
+	display: grid;
+	gap: var(--if-space-2);
+}
+
+.if-amb-dash__head > *,
+.if-amb-dash__card > * {
+	margin: 0;
+}
+
+.if-amb-dash__season {
+	font-weight: 700;
+	color: var(--if-teal-800);
+}
+
+.if-amb-dash__card {
+	display: grid;
+	gap: var(--if-space-3);
+	padding: var(--if-space-6);
+	background: var(--if-surface);
+	border: 1px solid var(--if-line);
+	border-radius: var(--if-radius);
+}
+
+.if-amb-dash__big {
+	font-family: var(--font-display);
+	font-size: 26px;
+	line-height: 32px;
+	font-weight: 700;
+}
+
+.if-amb-dash__bar {
+	height: 12px;
+	overflow: hidden;
+	background: var(--if-surface-tint);
+	border: 1px solid var(--if-line);
+	border-radius: var(--if-radius-pill);
+}
+
+.if-amb-dash__bar span {
+	display: block;
+	height: 100%;
+	background: var(--if-teal-700);
+}
+
+.if-amb-dash__stats {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--if-space-3);
+}
+
+.if-amb-dash__stat {
+	display: grid;
+	gap: 2px;
+	padding: var(--if-space-4);
+	background: var(--if-surface);
+	border: 1px solid var(--if-line);
+	border-radius: var(--if-radius);
+}
+
+.if-amb-dash__stat strong {
+	font-size: 24px;
+	line-height: 30px;
+}
+
+.if-amb-dash__link {
+	display: grid;
+	gap: var(--if-space-2);
+}
+
+.if-amb-dash__link input,
+.if-amb-dash__message textarea {
+	width: 100%;
+	padding: 10px 12px;
+	font: inherit;
+	color: var(--if-ink);
+	background: var(--if-canvas);
+	border: 1px solid var(--if-line-strong);
+	border-radius: var(--if-radius);
+}
+
+.if-amb-dash__qr {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--if-space-4);
+	align-items: center;
+}
+
+.if-amb-dash__qr img {
+	background: #fff;
+	border: 1px solid var(--if-line);
+	border-radius: var(--if-radius);
+}
+
+.if-amb-dash__message {
+	display: grid;
+	gap: var(--if-space-2);
+}
+
+.if-amb-dash__certs {
+	display: grid;
+	gap: var(--if-space-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.if-amb-dash__certs li {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--if-space-2);
+	align-items: center;
+}
+
+@media (min-width: 720px) {
+	.if-amb-dash__stats {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.if-amb-dash__link {
+		grid-template-columns: minmax(0, 1fr) auto;
+	}
+}

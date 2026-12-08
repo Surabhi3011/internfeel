@@ -10,7 +10,7 @@ test.describe.configure( { mode: 'serial', timeout: 300_000 } );
 test( 'an ambassador link credits the experience a friend submits', async ( { browser }, testInfo ) => {
 	const run = `${ testInfo.project.name }-${ Date.now() }`;
 
-	const ambassador = await ( await browser.newContext() ).newPage();
+	const ambassador = await ( await browser.newContext( { permissions: [ 'clipboard-read', 'clipboard-write' ] } ) ).newPage();
 	const admin = await ( await browser.newContext() ).newPage();
 	const friend = await ( await browser.newContext() ).newPage();
 	for ( const page of [ ambassador, admin, friend ] ) {
@@ -43,6 +43,14 @@ test( 'an ambassador link credits the experience a friend submits', async ( { br
 	await admin.goto( '/wp-admin/admin.php?page=internfeel-review' );
 	await expect( admin.locator( '.if-review__item', { hasText: title } ).locator( '.if-review__amb' ) ).toContainText( 'Ambassador referral: Priya Sharma' );
 
+	// The ambassador sees the referral as a status only: no title, organisation or author.
+	await ambassador.goto( '/ambassadors/dashboard/' );
+	const referrals = ambassador.locator( 'section', { has: ambassador.getByRole( 'heading', { name: 'Experiences you referred' } ) } );
+	await expect( referrals.locator( 'tbody tr' ) ).toHaveCount( 1 );
+	await expect( referrals.locator( 'tbody tr' ) ).toContainText( 'Pending' );
+	await expect( ambassador.locator( 'main' ) ).not.toContainText( title );
+	await expect( ambassador.locator( 'main' ) ).not.toContainText( `Contoso ${ run }` );
+
 	// Credit comes when the experience is both published and verified.
 	const item = admin.locator( '.if-review__item', { hasText: title } );
 	await item.getByRole( 'button', { name: 'Approve and publish' } ).press( 'Enter' );
@@ -66,6 +74,17 @@ test( 'an ambassador link credits the experience a friend submits', async ( { br
 	await expect( friend.locator( '.if-status--verified' ) ).toHaveText( 'Valid' );
 	await expect( friend.locator( '.if-verify__facts' ) ).toContainText( `Bronze Ambassador, InternFeel Campus Ambassador Program, Season ${ run }` );
 	await expect( friend.locator( '.if-verify__facts' ) ).not.toContainText( title );
+
+	// The dashboard shows the progress, the approved referral and the certificate; the link copies.
+	await ambassador.goto( '/ambassadors/dashboard/' );
+	await expect( ambassador.locator( '.if-amb-dash__big' ) ).toHaveText( '1 of 15 to Silver' );
+	await expect( referrals.locator( 'tbody tr' ) ).toContainText( 'Approved' );
+	await expect( ambassador.locator( '.if-amb-dash__certs' ) ).toContainText( certificate );
+	await expect( ambassador.getByRole( 'link', { name: 'Download QR code' } ) ).toHaveAttribute( 'href', /^data:image\/png;base64,/ );
+	await ambassador.getByRole( 'button', { name: 'Copy link' } ).click();
+	await expect( ambassador.locator( '[data-if-copy-status]' ) ).toHaveText( 'Copied to your clipboard.' );
+	expect( await ambassador.evaluate( () => navigator.clipboard.readText() ) ).toMatch( new RegExp( `/r/a/${ code }/$` ) );
+	await expect( ambassador.getByLabel( 'WhatsApp group (post once)' ) ).toHaveValue( new RegExp( `/r/a/${ code }/` ) );
 
 	// The ambassador's badge links to that page.
 	await ambassador.goto( '/dashboard/' );

@@ -26,6 +26,11 @@ final class Credit {
 	public const META = Fields::PREFIX . 'amb_credited';
 
 	/**
+	 * When the experience last started counting, for the weekly update and the overview chart.
+	 */
+	public const AT_META = Fields::PREFIX . 'amb_credited_at';
+
+	/**
 	 * Add the hooks.
 	 */
 	public static function register(): void {
@@ -61,6 +66,7 @@ final class Credit {
 		}
 
 		update_post_meta( $post_id, self::META, '1' );
+		update_post_meta( $post_id, self::AT_META, current_time( 'mysql', true ) );
 		$count = self::recount( $ambassador['id'] );
 		Roster::update( $ambassador['id'], array( 'last_credit_at' => current_time( 'mysql', true ) ) );
 

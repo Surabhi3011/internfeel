@@ -34,6 +34,7 @@ final class Ambassadors implements Module {
 		add_action( 'rest_api_init', array( Api::class, 'routes' ) );
 		Notices::register();
 		Credit::register();
+		Engagement::register();
 		add_action( 'if_amb_season_status', array( SeasonEnd::class, 'on_status' ), 10, 3 );
 		add_action( 'rest_api_init', array( AmbassadorCertificates::class, 'routes' ) );
 		add_action( 'if_amb_removed', array( self::class, 'on_removed' ), 5, 2 );

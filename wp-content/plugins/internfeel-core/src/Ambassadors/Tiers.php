@@ -123,9 +123,11 @@ final class Tiers {
 		if ( false === $written ) {
 			return;
 		}
+		// Read the event's ID now: issuing the certificate runs another insert.
+		$event = (int) $wpdb->insert_id;
 
 		$certificate = AmbassadorCertificates::issue( $ambassador['id'], $tier );
-		$wpdb->update( Tables::name( 'amb_tier_events' ), array( 'certificate_id' => $certificate ), array( 'id' => (int) $wpdb->insert_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the program's own table.
+		$wpdb->update( Tables::name( 'amb_tier_events' ), array( 'certificate_id' => $certificate ), array( 'id' => $event ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- the program's own table.
 
 		foreach ( self::REWARDS[ $tier ] as $type => $status ) {
 			Rewards::add( $ambassador['id'], $ambassador['season_id'], $type, $status );

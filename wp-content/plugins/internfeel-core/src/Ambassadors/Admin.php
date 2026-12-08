@@ -48,6 +48,7 @@ final class Admin {
 			'seasons'      => array( __( 'Seasons', 'internfeel' ), array( SeasonsScreen::class, 'render' ) ),
 			'applications' => array( __( 'Applications', 'internfeel' ), array( ApplicationsScreen::class, 'render' ) ),
 			'ambassadors'  => array( __( 'Ambassadors', 'internfeel' ), array( AmbassadorsScreen::class, 'render' ) ),
+			'rewards'      => array( __( 'Rewards', 'internfeel' ), array( RewardsScreen::class, 'render' ) ),
 			'colleges'     => array( __( 'Colleges', 'internfeel' ), array( CollegesScreen::class, 'render' ) ),
 		);
 
@@ -80,10 +81,14 @@ final class Admin {
 
 		$tabs = self::tabs();
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- choosing a tab.
-		$tab    = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
-		$tab    = array_key_exists( $tab, $tabs ) ? $tab : (string) array_key_first( $tabs );
-		$notice = get_transient( 'if_amb_notice_' . get_current_user_id() );
-		delete_transient( 'if_amb_notice_' . get_current_user_id() );
+		$tab = isset( $_GET['tab'] ) ? sanitize_key( wp_unslash( $_GET['tab'] ) ) : '';
+		$tab = array_key_exists( $tab, $tabs ) ? $tab : (string) array_key_first( $tabs );
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- a random key for this request's notice.
+		$key    = isset( $_GET['notice'] ) ? sanitize_key( wp_unslash( $_GET['notice'] ) ) : '';
+		$notice = '' === $key ? false : get_transient( 'if_amb_notice_' . get_current_user_id() . '_' . $key );
+		if ( '' !== $key ) {
+			delete_transient( 'if_amb_notice_' . get_current_user_id() . '_' . $key );
+		}
 		?>
 		<div class="wrap if-amb-admin">
 			<h1><?php esc_html_e( 'Campus Ambassadors', 'internfeel' ); ?></h1>
@@ -138,6 +143,8 @@ final class Admin {
 			'college'            => array( CollegesScreen::class, 'handle' ),
 			'revoke_certificate' => array( AmbassadorsScreen::class, 'revoke' ),
 			'ambassador_note'    => array( AmbassadorsScreen::class, 'note' ),
+			'decide_reward'      => array( RewardsScreen::class, 'decide' ),
+			'award'              => array( RewardsScreen::class, 'award' ),
 		);
 
 		/**
@@ -165,8 +172,11 @@ final class Admin {
 			? call_user_func( $handlers[ $what ], $post, get_current_user_id() )
 			: new \WP_Error( 'if_unknown', __( 'Unknown action.', 'internfeel' ) );
 
+		// Each result gets its own key in the redirect, so two tabs (or two admins sharing an account)
+		// never see each other's notices.
+		$key = strtolower( wp_generate_password( 12, false ) );
 		set_transient(
-			'if_amb_notice_' . get_current_user_id(),
+			'if_amb_notice_' . get_current_user_id() . '_' . $key,
 			array(
 				'ok'      => ! is_wp_error( $result ),
 				'message' => is_wp_error( $result ) ? $result->get_error_message() : (string) $result,
@@ -175,7 +185,7 @@ final class Admin {
 		);
 
 		$tab  = isset( $post['tab'] ) && is_string( $post['tab'] ) ? sanitize_key( $post['tab'] ) : 'seasons';
-		$args = array();
+		$args = array( 'notice' => $key );
 		foreach ( array( 'season', 'application', 'status' ) as $keep ) {
 			if ( isset( $post[ 'back_' . $keep ] ) && is_scalar( $post[ 'back_' . $keep ] ) ) {
 				$args[ $keep ] = sanitize_key( (string) $post[ 'back_' . $keep ] );

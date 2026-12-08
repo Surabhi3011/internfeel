@@ -5,7 +5,7 @@ import { createSeason, logInAdmin, setSeasonStatus, rejectCookies, signUpStudent
 // adds an ambassador; a friend opens the ambassador's link, signs up and submits; the review queue
 // names the ambassador.
 
-test.describe.configure( { mode: 'serial', timeout: 300_000 } );
+test.describe.configure( { mode: 'serial', timeout: 600_000 } );
 
 test( 'an ambassador link credits the experience a friend submits', async ( { browser }, testInfo ) => {
 	const run = `${ testInfo.project.name }-${ Date.now() }`;
@@ -90,6 +90,26 @@ test( 'an ambassador link credits the experience a friend submits', async ( { br
 	await ambassador.goto( '/dashboard/' );
 	await expect( ambassador.locator( '.if-amb-badge' ) ).toHaveText( `Verified Ambassador – Season ${ run }` );
 	await expect( ambassador.locator( '.if-amb-badge' ) ).toHaveAttribute( 'href', new RegExp( `/verify/${ certificate }/$` ) );
+	// The public leaderboard lists the ambassador, until they opt out.
+	const slug = `season-${ run }`.toLowerCase();
+	await friend.goto( `/ambassadors/leaderboard/?season=${ slug }` );
+	await expect( friend.locator( '.if-amb-board' ) ).toContainText( 'Priya Sharma' );
+	await ambassador.goto( '/ambassadors/dashboard/#if-amb-settings' );
+	await ambassador.getByLabel( /Keep me off the public leaderboard/ ).check();
+	await ambassador.getByRole( 'button', { name: 'Save settings' } ).click();
+	await expect( ambassador.getByText( 'Settings saved.' ) ).toBeVisible( { timeout: 60_000 } );
+	await friend.goto( `/ambassadors/leaderboard/?season=${ slug }` );
+	await expect( friend.locator( 'main' ) ).not.toContainText( 'Priya Sharma' );
+
+	// Moving the season to Review proposes the national top 3 for an internship offer, within the cap.
+	await setSeasonStatus( admin, seasonId, 'review' );
+	await admin.goto( `/wp-admin/admin.php?page=internfeel-ambassadors&tab=rewards&season=${ seasonId }` );
+	await expect( admin.locator( '.if-amb-card', { hasText: 'Internship offers used' } ) ).toContainText( '0 / 3' );
+	const offer = admin.locator( 'tbody tr', { hasText: 'InternFeel internship offer' } );
+	await offer.getByRole( 'button', { name: 'Fulfilled' } ).press( 'Enter' );
+	await expect( admin.locator( '.notice-success' ) ).toContainText( 'Marked fulfilled' );
+	await expect( admin.locator( '.if-amb-card', { hasText: 'Internship offers used' } ) ).toContainText( '1 / 3' );
+	await setSeasonStatus( admin, seasonId, 'closed' );
 } );
 
 test( 'a student applies, confirms their email and is approved', async ( { browser }, testInfo ) => {

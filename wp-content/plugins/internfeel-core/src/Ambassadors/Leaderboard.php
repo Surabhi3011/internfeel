@@ -172,7 +172,17 @@ final class Leaderboard {
 	 * @phpstan-return list<Standing>
 	 */
 	public static function public_rows( int $season_id ): array {
-		return array_values( array_filter( self::standings( $season_id ), static fn( array $row ): bool => ! $row['opt_out'] ) );
+		// The opt-out is read live, so it applies to a frozen snapshot too.
+		return array_values(
+			array_filter(
+				self::standings( $season_id ),
+				static function ( array $row ): bool {
+					$ambassador = Roster::get( $row['ambassador_id'] );
+
+					return null !== $ambassador && ! $ambassador['leaderboard_opt_out'] && 'active' === $ambassador['status'];
+				}
+			)
+		);
 	}
 
 	/**

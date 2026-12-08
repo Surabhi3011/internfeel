@@ -415,6 +415,17 @@ Experience meta: `_if_amb_id` (the ambassador credited, 0 when none) and `_if_am
 
 The student dashboard links to it for ambassadors.
 
+**Leaderboard, Wall of Fame, rewards and season end (phase 5).**
+- **`/ambassadors/leaderboard/`** shows the current season (`?season={slug}` for past ones): ambassadors by display name, college and approved count, and colleges by their ambassadors' total. Opted-out and removed ambassadors are left out, but opted-out ambassadors still count toward their college. The landing page shows the top 5 of each, except while applications are open or when nothing is approved yet.
+- **`/ambassadors/wall-of-fame/`** lists each season's Top College, Campus Leads, Ambassadors of the Month, Best Experiences of the Month (linked; the contributor is named only if they did not post anonymously) and Silver and Gold ambassadors, from fulfilled rewards and tiers. It respects the opt-out.
+- **Season end** (`SeasonEnd`, on `if_amb_season_status`): moving to Review or Closed freezes the standings in the option `if_amb_snapshot_{season}`, so the public pages stop moving while late approvals still count toward tiers. It then proposes pending rewards:
+  - each college's rank 1 with at least the Gold threshold: Campus Lead plus a career session
+  - the national top 3: an internship offer
+  - the college with the most approved experiences: Top College (ambassador 0, subject = college ID)
+
+  Capped rewards are proposed in rank order and skipped beyond the cap. Running the job again adds nothing twice. Moving back to Active drops the snapshot.
+- **Rewards tab:** shows "{used} / {cap}" for recommendations, career sessions and internship offers. Pending rewards can be marked fulfilled or skipped with a note; fulfilling beyond a cap is refused, for example after an admin lowers the cap. Ambassador of the Month and Best Experience of the Month are awarded from a list (an approved, ambassador-referred experience); both are fulfilled at once and raise a notification.
+
 
 ---
 
@@ -431,7 +442,7 @@ The student dashboard links to it for ambassadors.
 | `/blog/{slug}/` | Blog post (`/lists/...` redirects here with a 301) |
 | `/signup/`, `/login/`, `/submit/`, `/dashboard/`, `/join/?ref=CODE`, `/verify/{certificate_no}` | Student flows |
 | `/r/a/{code}/` | Ambassador link: logs a click, keeps the code for 30 days, then goes to `/submit/` |
-| `/ambassadors/`, `/ambassadors/apply/`, `/ambassadors/guidelines/`, `/ambassadors/terms/` | Campus Ambassador Program pages (section 5.9) |
+| `/ambassadors/`, `/ambassadors/apply/`, `/ambassadors/dashboard/`, `/ambassadors/leaderboard/`, `/ambassadors/wall-of-fame/`, `/ambassadors/guidelines/`, `/ambassadors/terms/` | Campus Ambassador Program pages (section 5.9) |
 | `/about/`, `/contact/`, `/privacy-policy/`, `/terms/`, `/content-guidelines/` | Static pages |
 
 ### 6.2 REST API (`/wp-json/internfeel/v1/`)

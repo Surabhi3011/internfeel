@@ -370,6 +370,17 @@ Experience meta: `_if_amb_id` (the ambassador credited, 0 when none) and `_if_am
 
 **Admin (phase 1).** wp-admin → **Ambassadors** (`Admin`, capability `if_moderate`) has a **Seasons** tab (create and edit seasons; change status with an "I'm sure" tick, logged, firing `if_amb_season_status`) and an **Ambassadors** tab (everyone in a season with their code, clicks, sign-ups and approved count; add a student by email; remove with a reason, logged).
 
+**Pages and applications (phase 2).** `/ambassadors/` and its sub-pages are not WordPress pages: `Pages` adds rewrite rules (schema step 14) and loads the theme's `ambassadors/{page}.php` (`home`, `apply`, `guidelines`, `terms`, and the later `dashboard`, `leaderboard` and `wall-of-fame`; a page the theme lacks is a 404). `apply` and `dashboard` are never cached or indexed.
+- The **landing page** uses the spec's copy in its order. The tier cards use the current season's thresholds. Below the buttons it shows "Applications open {dates}"; when applications are not open, it shows a "Notify me" email form instead (`POST ambassadors/notify`, with the same checks as sign-up, stored in `amb_notify`). The current season is the newest one that is open, active or in review, else the newest closed one.
+- The **application** (`POST ambassadors/apply`, signed in, 10 an hour) takes the spec's 15 fields, once per student per season, only while the season's status is Applications open.
+  - The WhatsApp number must be a 10-digit Indian mobile and is stored as `+91…`.
+  - LinkedIn must be a linkedin.com address. "Why" is 50–500 characters.
+  - The college is typed with a list of suggestions. A name that matches the list (with or without the city) uses its ID; anything else is added as a suggested college for an admin to add or merge (**Colleges** tab).
+  - Last season's confirmed Campus Leads are approved at once as Senior Ambassadors.
+- **Email confirmation** (`EmailCheck`): applying needs a confirmed address. `POST ambassadors/email-check` emails a one-time link, at most 3 an hour. The token is stored only as a hash, lasts 24 hours and works once. The confirmed address is kept in `_if_email_verified`, so changing the email needs a new confirmation. On `local` environments (Playground, wp-env) there is no inbox, so the route redirects straight to the link.
+- **Review:** the **Applications** tab filters by status and college. Approving, rejecting and waitlisting work one at a time with a note, or in bulk. Approving creates the ambassador and their code; every decision is logged.
+- **Notifications** (`Notices`, type `ambassador`) appear on the dashboard: application received, approved (with the link), rejected, waitlisted, and removed.
+
 ---
 
 ## 6. Public interfaces
@@ -385,6 +396,7 @@ Experience meta: `_if_amb_id` (the ambassador credited, 0 when none) and `_if_am
 | `/blog/{slug}/` | Blog post (`/lists/...` redirects here with a 301) |
 | `/signup/`, `/login/`, `/submit/`, `/dashboard/`, `/join/?ref=CODE`, `/verify/{certificate_no}` | Student flows |
 | `/r/a/{code}/` | Ambassador link: logs a click, keeps the code for 30 days, then goes to `/submit/` |
+| `/ambassadors/`, `/ambassadors/apply/`, `/ambassadors/guidelines/`, `/ambassadors/terms/` | Campus Ambassador Program pages (section 5.9) |
 | `/about/`, `/contact/`, `/privacy-policy/`, `/terms/`, `/content-guidelines/` | Static pages |
 
 ### 6.2 REST API (`/wp-json/internfeel/v1/`)

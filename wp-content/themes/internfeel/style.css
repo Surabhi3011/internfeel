@@ -2554,3 +2554,229 @@ fieldset.if-field {
 		flex-direction: column;
 	}
 }
+
+/* ---------------------------------------------------------------------------------------------
+ * Campus Ambassador Program (/ambassadors/): landing, apply, guidelines. Mobile first; built from
+ * the design system's tokens and components.
+ * ------------------------------------------------------------------------------------------- */
+.if-amb__hero {
+	padding: 48px 0 40px;
+	background: var(--if-surface-tint);
+}
+
+.if-amb__hero-inner {
+	display: grid;
+	justify-items: start;
+	gap: var(--if-space-4);
+	max-width: 52rem;
+}
+
+.if-amb__hero-inner > * {
+	margin: 0;
+}
+
+.if-amb .display {
+	font-size: 34px;
+	line-height: 40px;
+}
+
+.if-amb__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--if-space-3);
+}
+
+.if-amb__status {
+	font-weight: 700;
+	color: var(--if-teal-800);
+}
+
+.if-amb__notify {
+	display: grid;
+	gap: var(--if-space-3);
+	width: 100%;
+	max-width: 30rem;
+}
+
+.if-amb__notify > * {
+	margin: 0;
+}
+
+.if-amb__section {
+	display: grid;
+	gap: var(--if-space-4);
+	padding-block: 40px 0;
+	max-width: 60rem;
+}
+
+.if-amb__section > * {
+	margin: 0;
+}
+
+.if-amb__steps {
+	display: grid;
+	gap: var(--if-space-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: if-amb-step;
+}
+
+.if-amb__steps li {
+	position: relative;
+	padding: var(--if-space-4) var(--if-space-4) var(--if-space-4) 64px;
+	background: var(--if-surface);
+	border: 1px solid var(--if-line);
+	border-radius: var(--if-radius);
+	counter-increment: if-amb-step;
+}
+
+.if-amb__steps li::before {
+	position: absolute;
+	top: 50%;
+	left: var(--if-space-4);
+	display: grid;
+	place-items: center;
+	width: 32px;
+	height: 32px;
+	font-weight: 700;
+	color: var(--if-on-teal);
+	content: counter(if-amb-step);
+	background: var(--if-teal-700);
+	border-radius: 50%;
+	transform: translateY(-50%);
+}
+
+.if-amb__tiers {
+	display: grid;
+	gap: var(--if-space-4);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.if-amb__tier {
+	display: grid;
+	align-content: start;
+	gap: var(--if-space-2);
+	padding: var(--if-space-6);
+	background: var(--if-surface);
+	border: 1px solid var(--if-line);
+	border-top: 4px solid var(--if-teal-700);
+	border-radius: var(--if-radius);
+}
+
+.if-amb__tier > * {
+	margin: 0;
+}
+
+.if-amb__tier-reach {
+	font-weight: 700;
+	color: var(--if-teal-800);
+}
+
+.if-amb__list {
+	display: grid;
+	gap: var(--if-space-2);
+	margin: 0;
+	padding-left: 1.25em;
+}
+
+.if-amb__rules {
+	display: grid;
+	gap: var(--if-space-6);
+	margin-block: var(--if-space-6);
+}
+
+.if-amb__timeline {
+	display: grid;
+	gap: var(--if-space-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.if-amb__timeline li {
+	display: grid;
+	gap: 2px;
+	padding: var(--if-space-3) var(--if-space-4);
+	border-left: 4px solid var(--if-teal-700);
+	background: var(--if-surface);
+}
+
+.if-amb__faq {
+	display: grid;
+	gap: var(--if-space-2);
+}
+
+.if-amb__faq details {
+	padding: var(--if-space-3) var(--if-space-4);
+	background: var(--if-surface);
+	border: 1px solid var(--if-line);
+	border-radius: var(--if-radius);
+}
+
+.if-amb__faq summary {
+	font-weight: 700;
+	cursor: pointer;
+}
+
+.if-amb__faq summary:focus-visible {
+	outline: 3px solid var(--if-focus);
+	outline-offset: 2px;
+}
+
+.if-amb__faq details p {
+	margin: var(--if-space-2) 0 0;
+}
+
+.if-amb__final {
+	margin-top: 48px;
+	padding: 48px 0;
+	text-align: center;
+	background: var(--if-surface-tint);
+}
+
+.if-amb__final .heading-1 {
+	margin: 0 0 var(--if-space-4);
+}
+
+.if-amb-apply {
+	max-width: 48rem;
+}
+
+.if-amb-apply__card .if-form {
+	width: 100%;
+}
+
+.if-amb-apply fieldset.if-field {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+@media (min-width: 720px) {
+	.if-amb .display {
+		font-size: 48px;
+		line-height: 52px;
+	}
+
+	.if-amb__tiers {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.if-amb__rules,
+	.if-amb__timeline {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 1024px) {
+	.if-amb__tiers {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+
+	.if-amb__timeline {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+}

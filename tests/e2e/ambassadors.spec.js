@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { createSeason, logInAdmin, rejectCookies, signUpStudent, submitExperience } from './helpers.js';
+import { createSeason, logInAdmin, setSeasonStatus, rejectCookies, signUpStudent, submitExperience } from './helpers.js';
 
 // Campus Ambassador Program (docs/ambassador-program-spec.md). Phase 1: an admin runs a season and
 // adds an ambassador; a friend opens the ambassador's link, signs up and submits; the review queue
@@ -49,3 +49,65 @@ test( 'an ambassador link credits the experience a friend submits', async ( { br
 	await expect( row.locator( 'td' ).nth( 5 ) ).toHaveText( '1' );
 } );
 
+test( 'a student applies, confirms their email and is approved', async ( { browser }, testInfo ) => {
+	const run = `${ testInfo.project.name }-${ Date.now() }`;
+	const name = `Apply ${ run }`;
+
+	const admin = await ( await browser.newContext() ).newPage();
+	const student = await ( await browser.newContext() ).newPage();
+	for ( const page of [ admin, student ] ) {
+		await rejectCookies( page );
+	}
+
+	// The newest season taking applications is the one the program pages show.
+	await logInAdmin( admin );
+	const seasonId = await createSeason( admin, name, { status: 'applications_open', startDays: 400 } );
+
+	await student.goto( '/ambassadors/' );
+	await expect( student.getByRole( 'heading', { level: 1 } ) ).toHaveText( 'Become an InternFeel Campus Ambassador' );
+	await expect( student.locator( '.if-amb__status' ) ).toContainText( 'Applications open' );
+	await expect( student.getByRole( 'link', { name: `Apply for ${ name }` } ) ).toBeVisible();
+
+	// Signed out: asked to log in or sign up first.
+	await student.goto( '/ambassadors/apply/' );
+	await expect( student.getByRole( 'heading', { name: 'Log in to apply' } ) ).toBeVisible();
+
+	await signUpStudent( student, `applicant-${ run }` );
+	await student.goto( '/ambassadors/apply/' );
+	await expect( student.getByRole( 'heading', { name: 'Confirm your email' } ) ).toBeVisible();
+	// Local environments follow the confirmation link at once instead of emailing it.
+	await student.getByRole( 'button', { name: 'Send the link' } ).click();
+	await expect( student.getByRole( 'status' ).filter( { hasText: 'Email confirmed.' } ) ).toBeVisible( { timeout: 60_000 } );
+
+	const form = student.locator( 'form', { has: student.getByRole( 'button', { name: 'Send my application' } ) } );
+	await expect( form.getByLabel( 'Full name' ) ).toHaveValue( 'Priya Sharma' );
+	await form.getByLabel( 'WhatsApp number' ).fill( '98765 43210' );
+	await form.getByLabel( 'College', { exact: true } ).fill( `Northwind College ${ run }` );
+	await form.getByLabel( 'City' ).fill( 'Pune' );
+	await form.getByLabel( 'Course or degree' ).fill( 'BBA' );
+	await form.getByLabel( 'Current year of study' ).selectOption( '2' );
+	await form.getByLabel( 'Expected graduation year' ).selectOption( { index: 2 } );
+	await form.getByLabel( 'LinkedIn profile' ).fill( 'https://www.linkedin.com/in/example' );
+	await form.getByText( 'Yes', { exact: true } ).click();
+	await form.getByLabel( /How many students/ ).selectOption( '31-60' );
+	await form.getByLabel( /Why do you want/ ).fill( 'Juniors in my college pick internships blind, and I want to change that for them.' );
+	await form.getByLabel( /How will you reach/ ).fill( 'Class groups and the entrepreneurship cell.' );
+	await form.getByLabel( /I have read the/ ).check();
+	await form.getByRole( 'button', { name: 'Send my application' } ).click();
+	await expect( student.getByRole( 'heading', { name: 'We got your application' } ) ).toBeVisible( { timeout: 60_000 } );
+
+	// The admin reviews it; the college typed under Other waits on the Colleges tab.
+	await admin.goto( `/wp-admin/admin.php?page=internfeel-ambassadors&tab=applications&season=${ seasonId }` );
+	await admin.getByRole( 'link', { name: 'Priya Sharma' } ).last().click();
+	await expect( admin.getByText( 'Class groups and the entrepreneurship cell.' ) ).toBeVisible();
+	await admin.getByRole( 'button', { name: 'Approve', exact: true } ).click();
+	await expect( admin.locator( '.notice-success' ) ).toContainText( 'approved' );
+	await admin.goto( '/wp-admin/admin.php?page=internfeel-ambassadors&tab=colleges' );
+	await expect( admin.getByText( `Northwind College ${ run }, Pune` ) ).toBeVisible();
+
+	await student.goto( '/ambassadors/apply/' );
+	await expect( student.getByRole( 'heading', { name: 'You’re an InternFeel Campus Ambassador' } ) ).toBeVisible();
+
+	// Close the season so later runs see their own.
+	await setSeasonStatus( admin, seasonId, 'closed' );
+} );

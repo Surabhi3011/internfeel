@@ -38,6 +38,7 @@ final class Notify implements Module {
 		'new_comment',
 		'invite_used',
 		'invite_published',
+		'ambassador',
 	);
 
 	/**

@@ -45,8 +45,10 @@ final class Admin {
 	 */
 	public static function tabs(): array {
 		$tabs = array(
-			'seasons'     => array( __( 'Seasons', 'internfeel' ), array( SeasonsScreen::class, 'render' ) ),
-			'ambassadors' => array( __( 'Ambassadors', 'internfeel' ), array( AmbassadorsScreen::class, 'render' ) ),
+			'seasons'      => array( __( 'Seasons', 'internfeel' ), array( SeasonsScreen::class, 'render' ) ),
+			'applications' => array( __( 'Applications', 'internfeel' ), array( ApplicationsScreen::class, 'render' ) ),
+			'ambassadors'  => array( __( 'Ambassadors', 'internfeel' ), array( AmbassadorsScreen::class, 'render' ) ),
+			'colleges'     => array( __( 'Colleges', 'internfeel' ), array( CollegesScreen::class, 'render' ) ),
 		);
 
 		/**
@@ -127,10 +129,13 @@ final class Admin {
 	 */
 	public static function handlers(): array {
 		$handlers = array(
-			'save_season'       => array( SeasonsScreen::class, 'save' ),
-			'season_status'     => array( SeasonsScreen::class, 'status' ),
-			'add_ambassador'    => array( AmbassadorsScreen::class, 'add' ),
-			'remove_ambassador' => array( AmbassadorsScreen::class, 'remove' ),
+			'save_season'        => array( SeasonsScreen::class, 'save' ),
+			'season_status'      => array( SeasonsScreen::class, 'status' ),
+			'add_ambassador'     => array( AmbassadorsScreen::class, 'add' ),
+			'remove_ambassador'  => array( AmbassadorsScreen::class, 'remove' ),
+			'decide_application' => array( ApplicationsScreen::class, 'decide' ),
+			'bulk_applications'  => array( ApplicationsScreen::class, 'bulk' ),
+			'college'            => array( CollegesScreen::class, 'handle' ),
 		);
 
 		/**

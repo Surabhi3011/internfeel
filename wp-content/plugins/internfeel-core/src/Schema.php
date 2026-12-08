@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace InternFeel;
 
 use InternFeel\Ambassadors\Links;
+use InternFeel\Ambassadors\Pages as AmbassadorPages;
 use InternFeel\Ambassadors\Tables;
 use InternFeel\Auth\Roles;
 use InternFeel\Certificates\Certificates;
@@ -127,6 +128,11 @@ final class Schema {
 			13 => static function (): void {
 				Tables::create();
 				Links::rewrite();
+				flush_rewrite_rules( false );
+			},
+			// Ambassador program pages under /ambassadors/.
+			14 => static function (): void {
+				AmbassadorPages::rewrite();
 				flush_rewrite_rules( false );
 			},
 		);

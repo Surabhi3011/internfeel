@@ -25,6 +25,14 @@ final class Ambassadors implements Module {
 	public static function register(): void {
 		add_action( 'init', array( Links::class, 'rewrite' ) );
 		add_filter( 'query_vars', array( Links::class, 'query_vars' ) );
+		add_action( 'init', array( Pages::class, 'rewrite' ) );
+		add_filter( 'query_vars', array( Pages::class, 'query_vars' ) );
+		add_filter( 'template_include', array( Pages::class, 'template' ) );
+		add_filter( 'document_title_parts', array( Pages::class, 'title' ) );
+		add_filter( 'wpseo_title', array( Pages::class, 'yoast_title' ) );
+		add_filter( 'wp_robots', array( Pages::class, 'robots' ) );
+		add_action( 'rest_api_init', array( Api::class, 'routes' ) );
+		Notices::register();
 		add_action( 'template_redirect', array( Links::class, 'handle' ), 1 );
 		add_action( 'user_register', array( Links::class, 'attribute_signup' ) );
 		add_action( 'if_experience_submitted', array( Links::class, 'attribute_submission' ), 10, 2 );

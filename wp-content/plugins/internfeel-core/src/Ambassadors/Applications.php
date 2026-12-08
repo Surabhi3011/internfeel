@@ -260,7 +260,7 @@ final class Applications {
 		}
 
 		if ( 'approved' === $status ) {
-			$ambassador = Roster::create( $application['user_id'], $application['season_id'], $application['college_id'], $id, $senior );
+			$ambassador = Roster::create( $application['user_id'], $application['season_id'], $application['college_id'], $id, $senior, $application['full_name'] );
 			if ( is_wp_error( $ambassador ) ) {
 				return $ambassador;
 			}

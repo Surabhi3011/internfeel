@@ -18,7 +18,7 @@ defined( 'ABSPATH' ) || exit;
 /**
  * Reads and writes {prefix}if_ambassadors.
  *
- * @phpstan-type Ambassador array{id: int, user_id: int, season_id: int, application_id: int, college_id: int, referral_code: string, status: string, is_senior: bool, leaderboard_opt_out: bool, current_tier: string, approved_count: int, flagged: bool, removed_reason: string, removed_at: string, note: string, created_at: string}
+ * @phpstan-type Ambassador array{id: int, user_id: int, season_id: int, application_id: int, college_id: int, referral_code: string, status: string, is_senior: bool, leaderboard_opt_out: bool, current_tier: string, approved_count: int, last_credit_at: string, flagged: bool, removed_reason: string, removed_at: string, note: string, created_at: string}
  */
 final class Roster {
 
@@ -279,6 +279,7 @@ final class Roster {
 			'leaderboard_opt_out' => (bool) (int) $row['leaderboard_opt_out'],
 			'current_tier'        => (string) $row['current_tier'],
 			'approved_count'      => (int) $row['approved_count'],
+			'last_credit_at'      => (string) ( $row['last_credit_at'] ?? '' ),
 			'flagged'             => (bool) (int) $row['flagged'],
 			'removed_reason'      => (string) $row['removed_reason'],
 			'removed_at'          => (string) ( $row['removed_at'] ?? '' ),

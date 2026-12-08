@@ -20,7 +20,8 @@ test( 'an ambassador link credits the experience a friend submits', async ( { br
 	const { email } = await signUpStudent( ambassador, `amb-${ run }` );
 
 	await logInAdmin( admin );
-	const seasonId = await createSeason( admin, `Season ${ run }` );
+	// Bronze at 1 approved experience, so one referral reaches a tier.
+	const seasonId = await createSeason( admin, `Season ${ run }`, { bronze: 1 } );
 
 	await admin.goto( `/wp-admin/admin.php?page=internfeel-ambassadors&tab=ambassadors&season=${ seasonId }` );
 	await admin.getByLabel( 'Student’s email' ).fill( email );
@@ -42,11 +43,34 @@ test( 'an ambassador link credits the experience a friend submits', async ( { br
 	await admin.goto( '/wp-admin/admin.php?page=internfeel-review' );
 	await expect( admin.locator( '.if-review__item', { hasText: title } ).locator( '.if-review__amb' ) ).toContainText( 'Ambassador referral: Priya Sharma' );
 
-	// The click and the sign-up show on the Ambassadors tab.
+	// Credit comes when the experience is both published and verified.
+	const item = admin.locator( '.if-review__item', { hasText: title } );
+	await item.getByRole( 'button', { name: 'Approve and publish' } ).press( 'Enter' );
+	await expect( admin.locator( '.notice-success' ) ).toContainText( 'Published' );
+	await admin.goto( '/wp-admin/admin.php?page=internfeel-review&tab=proofs' );
+	await admin.locator( '.if-review__item', { hasText: title } ).getByRole( 'button', { name: 'Verify proof' } ).press( 'Enter' );
+	await expect( admin.locator( '.notice-success' ) ).toContainText( 'Proof verified' );
+
+	// The click, the sign-up and the approval show on the Ambassadors tab, with a Bronze certificate.
 	await admin.goto( `/wp-admin/admin.php?page=internfeel-ambassadors&tab=ambassadors&season=${ seasonId }` );
 	const row = admin.locator( 'tbody tr', { hasText: code } );
+	await expect( row.locator( 'td' ).nth( 3 ) ).toHaveText( 'Bronze' );
 	await expect( row.locator( 'td' ).nth( 4 ) ).toHaveText( '1' );
 	await expect( row.locator( 'td' ).nth( 5 ) ).toHaveText( '1' );
+	await expect( row.locator( 'td' ).nth( 6 ) ).toHaveText( '1' );
+	const certificate = ( await row.locator( 'td' ).nth( 11 ).locator( 'code' ).textContent() ).trim();
+	expect( certificate ).toMatch( /^IF-AMB-S\d+-[A-Z2-9]{8}$/ );
+
+	// Anyone can check it; it names the tier and season, and nothing about the referrals.
+	await friend.goto( `/verify/${ certificate }/` );
+	await expect( friend.locator( '.if-status--verified' ) ).toHaveText( 'Valid' );
+	await expect( friend.locator( '.if-verify__facts' ) ).toContainText( `Bronze Ambassador, InternFeel Campus Ambassador Program, Season ${ run }` );
+	await expect( friend.locator( '.if-verify__facts' ) ).not.toContainText( title );
+
+	// The ambassador's badge links to that page.
+	await ambassador.goto( '/dashboard/' );
+	await expect( ambassador.locator( '.if-amb-badge' ) ).toHaveText( `Verified Ambassador – Season ${ run }` );
+	await expect( ambassador.locator( '.if-amb-badge' ) ).toHaveAttribute( 'href', new RegExp( `/verify/${ certificate }/$` ) );
 } );
 
 test( 'a student applies, confirms their email and is approved', async ( { browser }, testInfo ) => {

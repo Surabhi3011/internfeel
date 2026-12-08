@@ -176,6 +176,18 @@ function if_the_badges( int $count ): void {
 }
 
 /**
+ * The "Verified Ambassador – Season N" badge after a name, linking to the certificate's verify page
+ * (Bronze and above). Prints nothing for 0, for anyone who is not an ambassador, or without the plugin.
+ *
+ * @param int $user_id The named person; pass 0 for anonymous authors.
+ */
+function if_the_amb_badge( int $user_id ): void {
+	if ( $user_id > 0 && class_exists( '\InternFeel\Ambassadors\Badge' ) ) {
+		echo \InternFeel\Ambassadors\Badge::html( $user_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Badge::html().
+	}
+}
+
+/**
  * The rating bar: five segments, halves allowed, then the value out of 5.
  *
  * @param float $rating 0 to 5, in steps of 0.5.

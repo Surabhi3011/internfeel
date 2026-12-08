@@ -33,6 +33,11 @@ final class Ambassadors implements Module {
 		add_filter( 'wp_robots', array( Pages::class, 'robots' ) );
 		add_action( 'rest_api_init', array( Api::class, 'routes' ) );
 		Notices::register();
+		Credit::register();
+		add_action( 'rest_api_init', array( AmbassadorCertificates::class, 'routes' ) );
+		add_action( 'if_amb_removed', array( self::class, 'on_removed' ), 5, 2 );
+		add_action( 'add_meta_boxes', array( FraudBox::class, 'add' ), 10, 2 );
+		add_action( 'admin_post_' . FraudBox::ACTION, array( FraudBox::class, 'handle' ) );
 		add_action( 'template_redirect', array( Links::class, 'handle' ), 1 );
 		add_action( 'user_register', array( Links::class, 'attribute_signup' ) );
 		add_action( 'if_experience_submitted', array( Links::class, 'attribute_submission' ), 10, 2 );
@@ -40,6 +45,19 @@ final class Ambassadors implements Module {
 
 		add_action( 'admin_menu', array( Admin::class, 'menu' ) );
 		add_action( 'admin_post_' . Admin::ACTION, array( Admin::class, 'handle' ) );
+		add_action( 'admin_post_' . AmbassadorsScreen::EXPORT, array( AmbassadorsScreen::class, 'export' ) );
+	}
+
+	/**
+	 * Removal from the program: revoke the ambassador's certificates and skip their pending rewards.
+	 *
+	 * @param int    $id     Ambassador ID.
+	 * @param string $reason Why.
+	 */
+	public static function on_removed( int $id, string $reason ): void {
+		/* translators: %s: reason for removal. */
+		AmbassadorCertificates::revoke_all( $id, sprintf( __( 'The holder was removed from the program: %s', 'internfeel' ), $reason ) );
+		Rewards::skip_pending( $id, array(), __( 'Removed from the program.', 'internfeel' ) );
 	}
 
 	/**

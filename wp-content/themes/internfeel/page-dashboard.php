@@ -98,7 +98,7 @@ get_header();
 			<div class="if-dash__name">
 				<h1 class="heading-1 if-dash__title"><?php esc_html_e( 'Your dashboard', 'internfeel' ); ?></h1>
 				<span class="if-dash__byline">
-					<span class="if-byline"><?php echo esc_html( $if_name ); ?><?php if_the_badges( $if_verified ); ?></span>
+					<span class="if-byline"><?php echo esc_html( $if_name ); ?><?php if_the_badges( $if_verified ); ?><?php if_the_amb_badge( get_current_user_id() ); ?></span>
 					<span class="small if-muted">
 						<?php
 						echo esc_html( implode( ', ', $if_details ) );

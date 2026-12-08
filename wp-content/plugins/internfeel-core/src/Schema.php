@@ -135,6 +135,10 @@ final class Schema {
 				AmbassadorPages::rewrite();
 				flush_rewrite_rules( false );
 			},
+			// Ambassadors: when each last earned credit, for the leaderboard's tie-breaker.
+			15 => static function (): void {
+				Tables::create();
+			},
 		);
 	}
 

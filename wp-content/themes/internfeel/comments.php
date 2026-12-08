@@ -36,7 +36,7 @@ $if_comment = static function ( WP_Comment $comment, array $args, int $depth ) u
 		<span class="if-avatar<?php echo $is_author && $if_anon ? ' if-avatar--anon' : ''; ?>" aria-hidden="true"><?php echo $is_author && $if_anon ? '' : esc_html( $initial ); ?></span>
 		<div class="if-comment__body">
 			<div class="if-comment__head">
-				<span class="if-byline"><?php echo esc_html( $name ); ?><?php if_the_badges( $caps ); ?></span>
+				<span class="if-byline"><?php echo esc_html( $name ); ?><?php if_the_badges( $caps ); ?><?php if_the_amb_badge( $is_author && $if_anon ? 0 : (int) $comment->user_id ); ?></span>
 				<?php if ( $is_author ) : ?>
 					<span class="if-status"><?php esc_html_e( 'Author', 'internfeel' ); ?></span>
 				<?php endif; ?>

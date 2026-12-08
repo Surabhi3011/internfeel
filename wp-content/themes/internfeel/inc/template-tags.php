@@ -28,6 +28,15 @@ function if_core_active(): bool {
 }
 
 /**
+ * The Campus Ambassador page being shown (home, apply, dashboard, ...), or '' elsewhere.
+ *
+ * @return string
+ */
+function if_amb_page(): string {
+	return class_exists( '\InternFeel\Ambassadors\Pages' ) ? \InternFeel\Ambassadors\Pages::current() : '';
+}
+
+/**
  * Print the hidden honeypot field used by the public forms. People never see it; bots fill it in.
  */
 function if_honeypot_field(): void {

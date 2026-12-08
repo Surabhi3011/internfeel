@@ -9,7 +9,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'IF_THEME_VERSION', '0.3.2' );
+define( 'IF_THEME_VERSION', '0.3.3' );
 
 require_once __DIR__ . '/inc/template-tags.php';
 require_once __DIR__ . '/inc/ads.php';
@@ -44,7 +44,7 @@ function if_theme_assets(): void {
 	wp_enqueue_style( 'internfeel', get_stylesheet_uri(), array( 'internfeel-components' ), IF_THEME_VERSION );
 	wp_enqueue_script_module( 'internfeel-main', get_theme_file_uri( 'assets/js/main.js' ), array(), IF_THEME_VERSION );
 
-	if ( is_page( array( 'signup', 'login', 'dashboard' ) ) ) {
+	if ( is_page( array( 'signup', 'login', 'dashboard' ) ) || in_array( if_amb_page(), array( 'home', 'apply', 'dashboard' ), true ) ) {
 		wp_enqueue_script_module( 'internfeel-forms', get_theme_file_uri( 'assets/js/forms.js' ), array(), IF_THEME_VERSION );
 	}
 	if ( is_front_page() || is_page( 'experiences' ) ) {

@@ -98,6 +98,7 @@ Front-end JavaScript is plain ES modules with no build step. CSS uses custom pro
 | `Moderation` | Review queue screens, the moderation log table, the 24-hour SLA highlight |
 | `Notify` | Dashboard notifications (the bell in the header and the dashboard list); no notification emails |
 | `Import` | One-time importer for the exported legacy content |
+| `Ambassadors` | The Campus Ambassador Program: seasons, ambassador links and attribution, applications, tiers and ambassador certificates, the ambassador dashboard, leaderboard and Wall of Fame, rewards and the wp-admin Ambassadors menu (section 5.9) |
 | `Hardening` | Disables XML-RPC, closes the users REST route, disables file editing, adds security headers |
 
 ### 3.3 Free third-party plugins (kept to a minimum)
@@ -346,6 +347,29 @@ One badge symbol per verified experience, shown next to the student's name on th
 - **As built (day 5):** wp-admin → **Review** has tabs for New submissions, Imported (the migrated posts, kept apart so they don't bury new ones), Proof, Suggestions and Log. Approve, request changes and reject apply to pending experiences; verify and reject proof apply when proof is pending. Requesting changes, rejecting and rejecting proof need a note, which the student sees in their notification. Imported posts have no student, so they can only be approved, rejected or edited. Each decision writes one log row and one notification. Adding a suggestion creates the master-list entry (or matches one with the same name) and links the experience; programmes need their organisation first.
 - **Hooks for later modules:** `if_experience_published` (certificates) fires on approval; `if_experience_verified` fires once when an experience is both published and verified, after `verified_count` goes up (badges, invite credits).
 
+
+### 5.9 Campus Ambassador Program
+
+The program is specified in [ambassador-program-spec.md](ambassador-program-spec.md); plan.md section 4 lists where the build differs from it. Everything lives in `InternFeel\Ambassadors`, in its own tables, and touches the rest of the site only through hooks.
+
+**Data model** (schema step 13; all tables `{prefix}if_`, none existing is altered):
+
+| Table | Holds |
+| --- | --- |
+| `amb_seasons` | Name, slug, five dates (stored in UTC, entered as dates in the site's time zone), status (`draft`, `applications_open`, `active`, `review`, `closed`), tier thresholds and caps as JSON, the season's WhatsApp invite link |
+| `ambassadors` | One row per student per season: college, referral code (unique), status (`active`, `removed`), Senior flag, leaderboard opt-out, current tier, cached approved count, fraud flag, removal reason |
+| `amb_events` | Link clicks and sign-ups per ambassador, for the dashboard and overview |
+| `amb_colleges` | The college list: active colleges and "Other" suggestions; a merged college points at the one kept |
+| `amb_applications` | The 15-field application, one per student per season, with the review decision |
+| `amb_tier_events`, `amb_certificates`, `amb_rewards` | Tiers reached, ambassador certificates (random IDs, revocable) and the rewards queue |
+| `amb_notify` | Emails left on the closed-season "tell me when applications open" form |
+
+Experience meta: `_if_amb_id` (the ambassador credited, 0 when none) and `_if_amb_at`, set once at the first submission. User meta: `_if_amb_signup_id` and `_if_amb_signup_at`, the ambassador whose link a student signed up through.
+
+**Links and attribution (phase 1).** `/r/a/{code}/` (`Links`) is never cached: it logs a click, keeps the code in the `if_amb` cookie (30 days, HttpOnly, SameSite Lax; the last link clicked replaces earlier ones) and redirects to `/submit/`, which asks visitors who are signed out to log in or sign up. Nothing is counted or kept when an ambassador opens their own link, or for a removed ambassador or a draft or closed season. A sign-up holding the cookie records the ambassador on the new student. `Submit::submit()` fires `if_experience_submitted`; at the first submission the experience takes the ambassador from the author's cookie, else from their sign-up, provided that ambassador is active, is not the author, and their season is Active and between its start and end dates. The result is stored once and never changes, as with the student referrer. Student invites (`/join/?ref=`) are untouched, so an experience can carry both a student referrer and an ambassador. The review queue names the referring ambassador on each submission (`if_review_item_meta`).
+
+**Admin (phase 1).** wp-admin → **Ambassadors** (`Admin`, capability `if_moderate`) has a **Seasons** tab (create and edit seasons; change status with an "I'm sure" tick, logged, firing `if_amb_season_status`) and an **Ambassadors** tab (everyone in a season with their code, clicks, sign-ups and approved count; add a student by email; remove with a reason, logged).
+
 ---
 
 ## 6. Public interfaces
@@ -360,6 +384,7 @@ One badge symbol per verified experience, shown next to the student's name on th
 | `/org/{organisation}/`, `/org/{organisation}/{programme}/` | Hub pages |
 | `/blog/{slug}/` | Blog post (`/lists/...` redirects here with a 301) |
 | `/signup/`, `/login/`, `/submit/`, `/dashboard/`, `/join/?ref=CODE`, `/verify/{certificate_no}` | Student flows |
+| `/r/a/{code}/` | Ambassador link: logs a click, keeps the code for 30 days, then goes to `/submit/` |
 | `/about/`, `/contact/`, `/privacy-policy/`, `/terms/`, `/content-guidelines/` | Static pages |
 
 ### 6.2 REST API (`/wp-json/internfeel/v1/`)

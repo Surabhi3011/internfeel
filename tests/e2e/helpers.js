@@ -110,3 +110,55 @@ export async function logInAdmin( page ) {
 	await page.locator( '#wp-submit' ).click();
 	await expect( page ).toHaveURL( /wp-admin/ );
 }
+
+/**
+ * A date relative to today as YYYY-MM-DD.
+ *
+ * @param {number} days Days from today.
+ * @return {string}
+ */
+export function day( days ) {
+	return new Date( Date.now() + days * 86_400_000 ).toISOString().slice( 0, 10 );
+}
+
+/**
+ * Create a season through wp-admin and set its status.
+ *
+ * @param {import('@playwright/test').Page} admin Signed-in admin.
+ * @param {string} name Season name, unique per run.
+ * @param {{status?: string, startDays?: number}} options Status (default active) and start, in days from today.
+ * @return {Promise<string>} The season's ID.
+ */
+export async function createSeason( admin, name, { status = 'active', startDays = -10 } = {} ) {
+	await admin.goto( '/wp-admin/admin.php?page=internfeel-ambassadors&tab=seasons' );
+	await admin.getByLabel( 'Name', { exact: true } ).fill( name );
+	await admin.getByLabel( 'Applications open', { exact: true } ).fill( day( startDays - 30 ) );
+	await admin.getByLabel( 'Applications close', { exact: true } ).fill( day( startDays - 1 ) );
+	await admin.getByLabel( 'Season starts', { exact: true } ).fill( day( startDays ) );
+	await admin.getByLabel( 'Season ends', { exact: true } ).fill( day( startDays + 70 ) );
+	await admin.getByLabel( 'Review ends', { exact: true } ).fill( day( startDays + 84 ) );
+	// Keyboard, not a click: on phone-sized wp-admin the stacked form table can sit over the button.
+	await admin.getByRole( 'button', { name: 'Create season' } ).press( 'Enter' );
+	await expect( admin.locator( '.notice-success' ) ).toContainText( 'Season created' );
+
+	const link = admin.getByRole( 'link', { name, exact: true } );
+	const id = new URL( await link.getAttribute( 'href' ) ).searchParams.get( 'season' );
+	await setSeasonStatus( admin, id, status );
+
+	return id;
+}
+
+/**
+ * Change a season's status on its edit screen.
+ *
+ * @param {import('@playwright/test').Page} admin  Signed-in admin.
+ * @param {string}                          id     Season ID.
+ * @param {string}                          status New status.
+ */
+export async function setSeasonStatus( admin, id, status ) {
+	await admin.goto( `/wp-admin/admin.php?page=internfeel-ambassadors&tab=seasons&season=${ id }` );
+	await admin.getByLabel( 'New status' ).selectOption( status );
+	await admin.getByLabel( 'I’m sure' ).check();
+	await admin.getByRole( 'button', { name: 'Change status' } ).press( 'Enter' );
+	await expect( admin.locator( '.notice-success' ) ).toContainText( 'Season is now' );
+}

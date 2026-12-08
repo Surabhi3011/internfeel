@@ -294,6 +294,14 @@ final class Queue {
 					</span>
 				<?php endif; ?>
 				· <a href="<?php echo esc_url( (string) get_edit_post_link( $post->ID ) ); ?>"><?php esc_html_e( 'Edit', 'internfeel' ); ?></a>
+				<?php
+				/**
+				 * More details after an item's byline, such as the referring ambassador.
+				 *
+				 * @param \WP_Post $post Experience.
+				 */
+				do_action( 'if_review_item_meta', $post );
+				?>
 			</p>
 
 			<?php if ( 'proofs' !== $tab && 'suggestions' !== $tab ) : ?>

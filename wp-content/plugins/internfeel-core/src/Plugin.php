@@ -63,6 +63,7 @@ final class Plugin {
 			Lists\Lists::class,
 			Share\Share::class,
 			Views\Views::class,
+			Ambassadors\Ambassadors::class,
 		);
 	}
 }

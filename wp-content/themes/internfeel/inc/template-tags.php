@@ -28,6 +28,15 @@ function if_core_active(): bool {
 }
 
 /**
+ * The Campus Ambassador page being shown (home, apply, dashboard, ...), or '' elsewhere.
+ *
+ * @return string
+ */
+function if_amb_page(): string {
+	return class_exists( '\InternFeel\Ambassadors\Pages' ) ? \InternFeel\Ambassadors\Pages::current() : '';
+}
+
+/**
  * Print the hidden honeypot field used by the public forms. People never see it; bots fill it in.
  */
 function if_honeypot_field(): void {
@@ -164,6 +173,18 @@ function if_the_badges( int $count ): void {
 		echo '<span class="if-badges__more" aria-hidden="true">' . esc_html( number_format_i18n( $count ) ) . '</span>';
 	}
 	echo '</span>';
+}
+
+/**
+ * The "Verified Ambassador – Season N" badge after a name, linking to the certificate's verify page
+ * (Bronze and above). Prints nothing for 0, for anyone who is not an ambassador, or without the plugin.
+ *
+ * @param int $user_id The named person; pass 0 for anonymous authors.
+ */
+function if_the_amb_badge( int $user_id ): void {
+	if ( $user_id > 0 && class_exists( '\InternFeel\Ambassadors\Badge' ) ) {
+		echo \InternFeel\Ambassadors\Badge::html( $user_id ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped in Badge::html().
+	}
 }
 
 /**

@@ -98,6 +98,7 @@ Front-end JavaScript is plain ES modules with no build step. CSS uses custom pro
 | `Moderation` | Review queue screens, the moderation log table, the 24-hour SLA highlight |
 | `Notify` | Dashboard notifications (the bell in the header and the dashboard list); no notification emails |
 | `Import` | One-time importer for the exported legacy content |
+| `Ambassadors` | The Campus Ambassador Program: seasons, ambassador links and attribution, applications, tiers and ambassador certificates, the ambassador dashboard, leaderboard and Wall of Fame, rewards and the wp-admin Ambassadors menu (section 5.9) |
 | `Hardening` | Disables XML-RPC, closes the users REST route, disables file editing, adds security headers |
 
 ### 3.3 Free third-party plugins (kept to a minimum)
@@ -346,6 +347,97 @@ One badge symbol per verified experience, shown next to the student's name on th
 - **As built (day 5):** wp-admin → **Review** has tabs for New submissions, Imported (the migrated posts, kept apart so they don't bury new ones), Proof, Suggestions and Log. Approve, request changes and reject apply to pending experiences; verify and reject proof apply when proof is pending. Requesting changes, rejecting and rejecting proof need a note, which the student sees in their notification. Imported posts have no student, so they can only be approved, rejected or edited. Each decision writes one log row and one notification. Adding a suggestion creates the master-list entry (or matches one with the same name) and links the experience; programmes need their organisation first.
 - **Hooks for later modules:** `if_experience_published` (certificates) fires on approval; `if_experience_verified` fires once when an experience is both published and verified, after `verified_count` goes up (badges, invite credits).
 
+
+### 5.9 Campus Ambassador Program
+
+The program is specified in [ambassador-program-spec.md](ambassador-program-spec.md); plan.md section 4 lists where the build differs from it. Everything lives in `InternFeel\Ambassadors`, in its own tables, and touches the rest of the site only through hooks.
+
+**Data model** (schema step 13; all tables `{prefix}if_`, none existing is altered):
+
+| Table | Holds |
+| --- | --- |
+| `amb_seasons` | Name, slug, five dates (stored in UTC, entered as dates in the site's time zone), status (`draft`, `applications_open`, `active`, `review`, `closed`), tier thresholds and caps as JSON, the season's WhatsApp invite link |
+| `ambassadors` | One row per student per season: college, referral code (unique), status (`active`, `removed`), Senior flag, leaderboard opt-out, current tier, cached approved count, fraud flag, removal reason |
+| `amb_events` | Link clicks and sign-ups per ambassador, for the dashboard and overview |
+| `amb_colleges` | The college list: active colleges and "Other" suggestions; a merged college points at the one kept |
+| `amb_applications` | The 15-field application, one per student per season, with the review decision |
+| `amb_tier_events`, `amb_certificates`, `amb_rewards` | Tiers reached, ambassador certificates (random IDs, revocable) and the rewards queue |
+| `amb_notify` | Emails left on the closed-season "tell me when applications open" form |
+
+Experience meta: `_if_amb_id` (the ambassador credited, 0 when none) and `_if_amb_at`, set once at the first submission. User meta: `_if_amb_signup_id` and `_if_amb_signup_at`, the ambassador whose link a student signed up through.
+
+**Links and attribution (phase 1).** `/r/a/{code}/` (`Links`) is never cached: it logs a click, keeps the code in the `if_amb` cookie (30 days, HttpOnly, SameSite Lax; the last link clicked replaces earlier ones) and redirects to `/submit/`, which asks visitors who are signed out to log in or sign up. Nothing is counted or kept when an ambassador opens their own link, or for a removed ambassador or a draft or closed season. A sign-up holding the cookie records the ambassador on the new student. `Submit::submit()` fires `if_experience_submitted`; at the first submission the experience takes the ambassador from the author's cookie, else from their sign-up, provided that ambassador is active, is not the author, and their season is Active and between its start and end dates. The result is stored once and never changes, as with the student referrer. Student invites (`/join/?ref=`) are untouched, so an experience can carry both a student referrer and an ambassador. The review queue names the referring ambassador on each submission (`if_review_item_meta`).
+
+**Admin (phase 1).** wp-admin → **Ambassadors** (`Admin`, capability `if_moderate`) has a **Seasons** tab (create and edit seasons; change status with an "I'm sure" tick, logged, firing `if_amb_season_status`) and an **Ambassadors** tab (everyone in a season with their code, clicks, sign-ups and approved count; add a student by email; remove with a reason, logged).
+
+**Pages and applications (phase 2).** `/ambassadors/` and its sub-pages are not WordPress pages: `Pages` adds rewrite rules (schema step 14) and loads the theme's `ambassadors/{page}.php` (`home`, `apply`, `guidelines`, `terms`, and the later `dashboard`, `leaderboard` and `wall-of-fame`; a page the theme lacks is a 404). `apply` and `dashboard` are never cached or indexed.
+- The **landing page** uses the spec's copy in its order. The tier cards use the current season's thresholds. Below the buttons it shows "Applications open {dates}"; when applications are not open, it shows a "Notify me" email form instead (`POST ambassadors/notify`, with the same checks as sign-up, stored in `amb_notify`). The current season is the newest one that is open, active or in review, else the newest closed one.
+- The **application** (`POST ambassadors/apply`, signed in, 10 an hour) takes the spec's 15 fields, once per student per season, only while the season's status is Applications open.
+  - The WhatsApp number must be a 10-digit Indian mobile and is stored as `+91…`.
+  - LinkedIn must be a linkedin.com address. "Why" is 50–500 characters.
+  - The college is typed with a list of suggestions. A name that matches the list (with or without the city) uses its ID; anything else is added as a suggested college for an admin to add or merge (**Colleges** tab).
+  - Last season's confirmed Campus Leads are approved at once as Senior Ambassadors.
+- **Email confirmation** (`EmailCheck`): applying needs a confirmed address. `POST ambassadors/email-check` emails a one-time link, at most 3 an hour. The token is stored only as a hash, lasts 24 hours and works once. The confirmed address is kept in `_if_email_verified`, so changing the email needs a new confirmation. On `local` environments (Playground, wp-env) there is no inbox, so the route redirects straight to the link.
+- **Review:** the **Applications** tab filters by status and college. Approving, rejecting and waitlisting work one at a time with a note, or in bulk. Approving creates the ambassador and their code; every decision is logged.
+- **Notifications** (`Notices`, type `ambassador`) appear on the dashboard: application received, approved (with the link), rejected, waitlisted, and removed.
+
+**Credit, tiers and certificates (phase 3).**
+- **Credit** (`Credit`): a referred experience counts when `if_experience_verified` fires, which happens once it is both published and its proof is verified. The ambassador must still be active, and their season must be Active or in Review, so approvals during the review window count. `_if_amb_credited` is set to `1`, and the approved count is recounted from the database rather than incremented. When a counted experience leaves `publish` (removed, rejected, trashed or unpublished), its credit is taken back (`revoked`) and the tier check runs again. If the experience is published again and is still verified, it counts again. The first credit raises a "first experience is live" notification.
+- **Tier check** (`Tiers::check`) runs on every credit and every revocation and compares the count with the season's thresholds.
+  - A newly reached tier writes one `amb_tier_events` row (unique on ambassador and tier, so it happens exactly once), issues a certificate, adds that tier's reward rows and raises a notification.
+  - Rewards per tier: Bronze adds certificate and badge (fulfilled); Silver adds Wall of Fame (fulfilled) and live sessions (pending); Gold adds a LinkedIn recommendation and a spotlight post (pending). A recommendation beyond the season's cap is added as `skipped`.
+  - When the count falls below a tier, that tier's certificate is revoked, its pending rewards are skipped, its tier event is deleted (so reaching it again issues a new certificate) and every administrator gets a dashboard notification.
+- **Ambassador certificates** (`AmbassadorCertificates`, table `amb_certificates`):
+  - IDs are random, `IF-AMB-S{season}-` plus 8 characters from a 31-character alphabet, so they cannot be guessed or enumerated.
+  - Each new tier replaces the previous certificate (`replaced_by`). Revoking the current one makes the one it replaced current again.
+  - The PDF uses the contributor layout with the program's wording (`templates/ambassador-certificate.php`, rendered through `Pdf::render( $data, $template )`). It is kept in private storage and downloaded through `GET ambassadors/certificates/{id}` (holder or admin, valid only).
+  - `/verify/{id}/` recognises the pattern and shows the name, college, tier, season, season dates, issue date and valid or revoked, plus a link to any replacement. It shows nothing about referred experiences.
+- **Badge** (`Badge`): "Verified Ambassador – {season}" next to the name, from the newest valid, unreplaced certificate of an active ambassador. It appears on named experiences, comments and the dashboard, links to the verify page, and is never shown for anonymous posts (`if_the_amb_badge()` in the theme).
+- **Reason categories:** sending back, rejecting and rejecting proof take a reason category (`Decisions::categories()`: proof unclear, not eligible, incomplete, duplicate, against guidelines, fraud, other), stored in `_if_reason_category`. The queue requires one; REST and older callers default to Other. `if_moderation_reason` fires with the category.
+  - **Fraud** flags the referring ambassador.
+  - A referred experience's edit screen has an **Ambassador referral** box with **Remove for fraud**. It moves a published experience to Removed, which revokes its contributor certificate and the ambassador's credit, records Fraud and flags the ambassador.
+  - Removing an ambassador revokes all their certificates and skips their pending rewards.
+- **Admin, Ambassadors tab:** for each ambassador, the tier, clicks, sign-ups, approved, pending, rejected, approval rate, last activity, current certificate (with **Revoke**), an admin note and **Remove**.
+  - An ambassador is flagged after a Fraud decision, or when under 50% of at least 5 submissions are approved.
+  - **Export to CSV** lists each ambassador with their email and leaves out phone numbers. Cells that start with `=`, `+`, `-` or `@` are quoted.
+
+**Ambassador dashboard (phase 4).** `/ambassadors/dashboard/` is for active ambassadors only. Visitors who are signed out are asked to log in; removed ambassadors see their removal reason; other students see a link to the program page. The page is never cached or indexed. It shows:
+- the season and a countdown to its end
+- the current tier, "N of M to {next tier}" with a progress bar, and the rank in the season and at the college (`Leaderboard`; tie-breakers: approved, then approval rate, then the earlier `last_credit_at`)
+- clicks, sign-ups, submitted, pending, approved and not approved
+- the link, with **Copy link** (`assets/js/ambassadors.js`, `data-if-copy-from`) and a QR code as a PNG data URI with **Download** (`ShareKit::qr`)
+- the season's WhatsApp community link
+- the four share templates with the link and college filled in, each with **Copy**, and a share link for WhatsApp and LinkedIn
+- the referred experiences, as date, "Contributor" or "Anonymous contributor", status, and for those not approved the reason category. `Credit::referrals()` returns only those fields, never the author, title, text or proof.
+- certificates, with **Download PDF** and **Copy verification link**
+- the guidelines
+- settings: the leaderboard opt-out (`POST ambassadors/settings`)
+
+The student dashboard links to it for ambassadors.
+
+**Leaderboard, Wall of Fame, rewards and season end (phase 5).**
+- **`/ambassadors/leaderboard/`** shows the current season (`?season={slug}` for past ones): ambassadors by display name, college and approved count, and colleges by their ambassadors' total. Opted-out and removed ambassadors are left out, but opted-out ambassadors still count toward their college. The landing page shows the top 5 of each, except while applications are open or when nothing is approved yet.
+- **`/ambassadors/wall-of-fame/`** lists each season's Top College, Campus Leads, Ambassadors of the Month, Best Experiences of the Month (linked; the contributor is named only if they did not post anonymously) and Silver and Gold ambassadors, from fulfilled rewards and tiers. It respects the opt-out.
+- **Season end** (`SeasonEnd`, on `if_amb_season_status`): moving to Review or Closed freezes the standings in the option `if_amb_snapshot_{season}`, so the public pages stop moving while late approvals still count toward tiers. It then proposes pending rewards:
+  - each college's rank 1 with at least the Gold threshold: Campus Lead plus a career session
+  - the national top 3: an internship offer
+  - the college with the most approved experiences: Top College (ambassador 0, subject = college ID)
+
+  Capped rewards are proposed in rank order and skipped beyond the cap. Running the job again adds nothing twice. Moving back to Active drops the snapshot.
+- **Rewards tab:** shows "{used} / {cap}" for recommendations, career sessions and internship offers. Pending rewards can be marked fulfilled or skipped with a note; fulfilling beyond a cap is refused, for example after an admin lowers the cap. Ambassador of the Month and Best Experience of the Month are awarded from a list (an approved, ambassador-referred experience); both are fulfilled at once and raise a notification.
+
+**Engagement and overview (phase 6).** `Engagement` raises the spec's emails 5, 8, 9, 10 and 11 as dashboard notifications (no emails, plan.md section 4).
+- Season start goes to every ambassador in the season when it becomes Active; season results go to them when it closes, with their final tier.
+- One WP-Cron event, `if_amb_daily`, runs at 09:00 site time. A cPanel cron job triggers it (development.md 5.3). Each run:
+  - sends the **rejection digest**: referred experiences rejected since the last run, batched as one notification per ambassador, with reason categories and counts only, never the note (queued in `_if_amb_digest`)
+  - on Mondays, sends the **weekly progress** update: approved this week (from `_if_amb_credited_at`), total, rank, the gap to the next tier and the days left
+  - from 14 days before the season's end, sends the **reminder**, once per season
+- The weekly update and the reminder go only to active ambassadors who keep "Send me the weekly progress update and the end-of-season reminder" ticked in their dashboard settings (`_if_amb_updates_off` when unticked); this stands in for the spec's unsubscribe link. Each notification has an event key, so a re-run never repeats it.
+- **Overview tab:** active ambassadors, colleges covered, clicks, sign-ups, submissions, approved, the approval rate, ambassadors per tier, and a bar chart of experiences approved each day of the season, with the same numbers as a table.
+
+**Personal data.** `Privacy` adds the program to WordPress's **Tools → Export Personal Data** (applications, seasons, codes, tiers and certificate IDs) and **Erase Personal Data**. Deleting an account, or erasing it with that tool, deletes the student's applications (WhatsApp, LinkedIn and answers) and unlinks their clicks and sign-ups. It keeps their ambassador rows for the season's totals, but marks them removed and hidden from public pages, and revokes their certificates.
+
+
 ---
 
 ## 6. Public interfaces
@@ -360,6 +452,8 @@ One badge symbol per verified experience, shown next to the student's name on th
 | `/org/{organisation}/`, `/org/{organisation}/{programme}/` | Hub pages |
 | `/blog/{slug}/` | Blog post (`/lists/...` redirects here with a 301) |
 | `/signup/`, `/login/`, `/submit/`, `/dashboard/`, `/join/?ref=CODE`, `/verify/{certificate_no}` | Student flows |
+| `/r/a/{code}/` | Ambassador link: logs a click, keeps the code for 30 days, then goes to `/submit/` |
+| `/ambassadors/`, `/ambassadors/apply/`, `/ambassadors/dashboard/`, `/ambassadors/leaderboard/`, `/ambassadors/wall-of-fame/`, `/ambassadors/guidelines/`, `/ambassadors/terms/` | Campus Ambassador Program pages (section 5.9) |
 | `/about/`, `/contact/`, `/privacy-policy/`, `/terms/`, `/content-guidelines/` | Static pages |
 
 ### 6.2 REST API (`/wp-json/internfeel/v1/`)

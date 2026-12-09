@@ -35,6 +35,11 @@ final class Decisions {
 	private const NEEDS_NOTE = array( 'request_changes', 'reject', 'reject_proof' );
 
 	/**
+	 * The latest reason category given when an experience or its proof was sent back or rejected.
+	 */
+	public const CATEGORY_META = Fields::PREFIX . 'reason_category';
+
+	/**
 	 * Suggestion fields an admin can add to the master list.
 	 */
 	public const SUGGESTIONS = array( 'organisation', 'programme', 'field' );
@@ -47,10 +52,11 @@ final class Decisions {
 	 * @param int    $actor   The admin deciding.
 	 * @param string $note    Note for the student (required to reject or request changes).
 	 * @param string $field   For add_suggestion: organisation, programme or field.
-	 * @param string $name    For add_suggestion: the name to add, if the admin corrected it.
+	 * @param string $name     For add_suggestion: the name to add, if the admin corrected it.
+	 * @param string $category For decisions that need a note: one of categories(); "other" if empty.
 	 * @return string|\WP_Error A short confirmation for the admin.
 	 */
-	public static function apply( string $action, int $post_id, int $actor, string $note = '', string $field = '', string $name = '' ): string|\WP_Error {
+	public static function apply( string $action, int $post_id, int $actor, string $note = '', string $field = '', string $name = '', string $category = '' ): string|\WP_Error {
 		$post = get_post( $post_id );
 		if ( ! $post instanceof \WP_Post || 'post' !== $post->post_type ) {
 			return self::error( 'if_not_found', __( 'That experience was not found.', 'internfeel' ), 404 );
@@ -64,9 +70,14 @@ final class Decisions {
 			return self::error( 'if_note_required', __( 'Write a note for the student explaining why.', 'internfeel' ) );
 		}
 
+		$category = sanitize_key( $category );
+		if ( in_array( $action, self::NEEDS_NOTE, true ) && ! array_key_exists( $category, self::categories() ) ) {
+			$category = 'other';
+		}
+
 		delete_transient( 'if_review_waiting' );
 
-		return match ( $action ) {
+		$result = match ( $action ) {
 			'approve'         => self::approve( $post, $actor, $note ),
 			'request_changes' => self::send_back( $post, $actor, $note, 'draft' ),
 			'reject'          => self::send_back( $post, $actor, $note, 'rejected' ),
@@ -74,6 +85,50 @@ final class Decisions {
 			'reject_proof'    => self::reject_proof( $post, $actor, $note ),
 			default           => self::add_suggestion( $post, $actor, $field, sanitize_text_field( $name ) ),
 		};
+
+		if ( ! is_wp_error( $result ) && in_array( $action, self::NEEDS_NOTE, true ) ) {
+			update_post_meta( $post_id, self::CATEGORY_META, $category );
+
+			/**
+			 * An experience or its proof was sent back or rejected, with a reason category. The
+			 * Ambassadors module flags the referring ambassador on Fraud.
+			 *
+			 * @param int    $post_id  Experience.
+			 * @param string $category Reason category.
+			 * @param int    $actor    Admin.
+			 */
+			do_action( 'if_moderation_reason', $post_id, $category, $actor );
+		}
+
+		return $result;
+	}
+
+	/**
+	 * Reason categories for sending back or rejecting. Ambassadors see only the category of an
+	 * experience they referred, never the note.
+	 *
+	 * @return array<string, string>
+	 */
+	public static function categories(): array {
+		return array(
+			'proof_unclear' => __( 'Proof unclear', 'internfeel' ),
+			'not_eligible'  => __( 'Not an eligible experience', 'internfeel' ),
+			'incomplete'    => __( 'Incomplete or too short', 'internfeel' ),
+			'duplicate'     => __( 'Duplicate', 'internfeel' ),
+			'guidelines'    => __( 'Against the content guidelines', 'internfeel' ),
+			'fraud'         => __( 'Fraud', 'internfeel' ),
+			'other'         => __( 'Other', 'internfeel' ),
+		);
+	}
+
+	/**
+	 * Whether a decision needs a note and a reason category.
+	 *
+	 * @param string $action Decision.
+	 * @return bool
+	 */
+	public static function needs_reason( string $action ): bool {
+		return in_array( $action, self::NEEDS_NOTE, true );
 	}
 
 	/**

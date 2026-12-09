@@ -207,6 +207,23 @@ Staging went live on day 1 (WordPress 7.1.3 on PHP 8.5, the InternFeel theme and
 3. **Legal and company pages** were created as **drafts**: Privacy policy, Terms of use, Content guidelines, Ad guidelines, About and Contact. They carry no placeholders (9 November 2026), so they can be published as they are; add the business details from plan.md section 10, item 2 and a legal review when ready. Legal pages use the **Legal page** template and never show ads.
 4. **AdSense** (production only): set `IF_ADSENSE_CLIENT` and `IF_ADSENSE_SLOTS` in `wp-config.php`. `/ads.txt` is generated from the client ID, so there is no file to upload. Keep Auto ads off in AdSense.
 
+### 5.3 Scheduled jobs: the cPanel cron for WP-Cron (Campus Ambassador Program, December 2026)
+
+WP-Cron runs WordPress's scheduled tasks: the program's daily run (`if_amb_daily`: the rejection digest, the Monday progress update and the 14-day reminder), backups, updates and Yoast's jobs. By default it runs only when a visitor loads a page through PHP, and LiteSpeed serves most pages from its cache. So each site has a cPanel cron job that runs `wp-cron.php` every 15 minutes, and visitors no longer trigger it.
+
+**Done on staging and production, 8 December 2026.** To set it up again (for example after a reinstall), do it in this order:
+
+1. In cPanel → **Advanced → Cron Jobs**, add a job with **Once Per Fifteen Minutes** (`*/15 * * * *`) and this command:
+
+   | Site | Command |
+   | --- | --- |
+   | Staging | `cd $HOME/public_html/staging.internfeel.com && /opt/cpanel/ea-php85/root/usr/bin/php -q wp-cron.php >/dev/null 2>&1` |
+   | Production | `cd $HOME/public_html && /opt/cpanel/ea-php85/root/usr/bin/php -q wp-cron.php >/dev/null 2>&1` |
+
+   The job runs PHP 8.5 on the server itself rather than fetching a URL, so staging's Directory Privacy password does not get in the way and nothing secret goes in the command. If the job fails ("No such file or directory" in the cron email when `>/dev/null 2>&1` is left off), use `/usr/local/bin/php` instead.
+2. Then, in that site's `wp-config.php` (cPanel File Manager), add `define( 'DISABLE_WP_CRON', true );` above the "That's all, stop editing!" line. Adding the cron job first means there is no gap with nothing running the tasks.
+3. Check it about 30 minutes later in wp-admin → **Tools → Site Health → Status**: there should be no warning that a scheduled event is late or has failed. The Info tab's **WordPress Constants** table does not list `DISABLE_WP_CRON`, so it cannot confirm the setting. The free WP Crontrol plugin (**Tools → Cron Events**) shows each event's next run if you want to see more.
+
 ## 6. Deployment through cPanel Git Version Control
 
 The server has no Node.js and the plan has no SSH access. Because the repo is public, cPanel clones it over HTTPS with no key, then runs the tasks in `.cpanel.yml`.

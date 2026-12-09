@@ -183,6 +183,7 @@ get_header();
 				<span class="if-byline">
 					<?php echo esc_html( $if_name ); ?>
 					<?php if_the_badges( $if_caps ); ?>
+					<?php if_the_amb_badge( $if_anon ? 0 : (int) get_post_field( 'post_author' ) ); ?>
 					<?php if ( '' !== $if_linkedin ) : ?>
 						<a class="if-exp__linkedin" href="<?php echo esc_url( $if_linkedin ); ?>" rel="noopener nofollow" target="_blank">
 							<svg class="if-icon if-icon--sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="4"/><path d="M7 10v7M7 7v.01M11 17v-4a2.5 2.5 0 0 1 5 0v4M11 10v7"/></svg>

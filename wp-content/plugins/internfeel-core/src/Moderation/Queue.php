@@ -211,6 +211,7 @@ final class Queue {
 			.if-review__excerpt { margin: 0 0 12px; max-width: 60rem; }
 			.if-review__form { display: grid; gap: 8px; max-width: 40rem; }
 			.if-review__form textarea { width: 100%; }
+			.if-review__form select { width: 100%; max-width: 100%; }
 			.if-review__buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 			.if-review__suggestion { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
 		</style>
@@ -294,6 +295,14 @@ final class Queue {
 					</span>
 				<?php endif; ?>
 				· <a href="<?php echo esc_url( (string) get_edit_post_link( $post->ID ) ); ?>"><?php esc_html_e( 'Edit', 'internfeel' ); ?></a>
+				<?php
+				/**
+				 * More details after an item's byline, such as the referring ambassador.
+				 *
+				 * @param \WP_Post $post Experience.
+				 */
+				do_action( 'if_review_item_meta', $post );
+				?>
 			</p>
 
 			<?php if ( 'proofs' !== $tab && 'suggestions' !== $tab ) : ?>
@@ -324,6 +333,7 @@ final class Queue {
 		?>
 			<label for="if-note-<?php echo esc_attr( (string) $post->ID ); ?>"><?php esc_html_e( 'Note for the student (required to request changes or reject)', 'internfeel' ); ?></label>
 			<textarea id="if-note-<?php echo esc_attr( (string) $post->ID ); ?>" name="note" rows="2"></textarea>
+			<?php self::render_category( $post ); ?>
 			<div class="if-review__buttons">
 				<button type="submit" name="decision" value="approve" class="button button-primary"><?php esc_html_e( 'Approve and publish', 'internfeel' ); ?></button>
 				<?php if ( ! $imported ) : ?>
@@ -332,6 +342,23 @@ final class Queue {
 				<button type="submit" name="decision" value="reject" class="button button-link-delete"><?php esc_html_e( 'Reject', 'internfeel' ); ?></button>
 			</div>
 		</form>
+		<?php
+	}
+
+	/**
+	 * The reason category, needed with the note to send back or reject. Ambassadors see only this.
+	 *
+	 * @param \WP_Post $post Experience.
+	 */
+	private static function render_category( \WP_Post $post ): void {
+		?>
+		<label for="if-category-<?php echo esc_attr( (string) $post->ID ); ?>"><?php esc_html_e( 'Reason (required to request changes or reject)', 'internfeel' ); ?></label>
+		<select id="if-category-<?php echo esc_attr( (string) $post->ID ); ?>" name="category">
+			<option value=""><?php esc_html_e( 'Choose a reason', 'internfeel' ); ?></option>
+			<?php foreach ( Decisions::categories() as $key => $label ) : ?>
+				<option value="<?php echo esc_attr( $key ); ?>"><?php echo esc_html( $label ); ?></option>
+			<?php endforeach; ?>
+		</select>
 		<?php
 	}
 
@@ -354,6 +381,7 @@ final class Queue {
 		<?php self::open_form( $post, 'proofs' ); ?>
 			<label for="if-note-<?php echo esc_attr( (string) $post->ID ); ?>"><?php esc_html_e( 'Note for the student (required to reject)', 'internfeel' ); ?></label>
 			<textarea id="if-note-<?php echo esc_attr( (string) $post->ID ); ?>" name="note" rows="2"></textarea>
+			<?php self::render_category( $post ); ?>
 			<div class="if-review__buttons">
 				<button type="submit" name="decision" value="verify" class="button button-primary"><?php esc_html_e( 'Verify proof', 'internfeel' ); ?></button>
 				<button type="submit" name="decision" value="reject_proof" class="button button-link-delete"><?php esc_html_e( 'Reject proof', 'internfeel' ); ?></button>

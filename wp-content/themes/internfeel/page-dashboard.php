@@ -98,7 +98,10 @@ get_header();
 			<div class="if-dash__name">
 				<h1 class="heading-1 if-dash__title"><?php esc_html_e( 'Your dashboard', 'internfeel' ); ?></h1>
 				<span class="if-dash__byline">
-					<span class="if-byline"><?php echo esc_html( $if_name ); ?><?php if_the_badges( $if_verified ); ?></span>
+					<span class="if-byline"><?php echo esc_html( $if_name ); ?><?php if_the_badges( $if_verified ); ?><?php if_the_amb_badge( get_current_user_id() ); ?></span>
+					<?php if ( class_exists( '\InternFeel\Ambassadors\Roster' ) && null !== \InternFeel\Ambassadors\Roster::for_user( get_current_user_id() ) ) : ?>
+						<a class="small" href="<?php echo esc_url( home_url( '/ambassadors/dashboard/' ) ); ?>"><?php esc_html_e( 'Your ambassador dashboard', 'internfeel' ); ?></a>
+					<?php endif; ?>
 					<span class="small if-muted">
 						<?php
 						echo esc_html( implode( ', ', $if_details ) );

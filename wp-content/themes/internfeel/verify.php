@@ -8,6 +8,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
+use InternFeel\Ambassadors\AmbassadorCertificates;
 use InternFeel\Certificates\Certificates;
 
 $if_query  = (string) get_query_var( Certificates::QUERY_VAR );
@@ -19,7 +20,8 @@ if ( $if_search && '' !== $if_typed ) {
 	exit;
 }
 
-$if_status = $if_search ? null : Certificates::status( $if_query );
+$if_amb    = ! $if_search && class_exists( AmbassadorCertificates::class ) && AmbassadorCertificates::matches( $if_query ) ? AmbassadorCertificates::status( $if_query ) : null;
+$if_status = $if_search || null !== $if_amb ? null : Certificates::status( $if_query );
 
 /**
  * A GMT database date as "12 October 2026".
@@ -45,7 +47,9 @@ get_header();
 	<h1 class="heading-1"><?php esc_html_e( 'Verify a certificate', 'internfeel' ); ?></h1>
 
 	<section class="if-verify__card" aria-live="polite">
-		<?php if ( null === $if_status ) : ?>
+		<?php if ( null !== $if_amb ) : ?>
+			<?php get_template_part( 'template-parts/amb-verify', null, array( 'status' => $if_amb ) ); ?>
+		<?php elseif ( null === $if_status ) : ?>
 			<p><?php esc_html_e( 'Enter the number printed on the certificate, such as IF-2026-00412.', 'internfeel' ); ?></p>
 		<?php elseif ( 'valid' === $if_status['state'] ) : ?>
 			<span class="if-status if-status--verified"><?php esc_html_e( 'Valid', 'internfeel' ); ?></span>
@@ -89,7 +93,7 @@ get_header();
 		<form class="if-verify__form" method="get" action="<?php echo esc_url( home_url( '/verify/' ) ); ?>">
 			<div class="if-field">
 				<label for="if-verify-number"><?php esc_html_e( 'Certificate number', 'internfeel' ); ?></label>
-				<input id="if-verify-number" class="mono" type="text" name="number" placeholder="IF-2026-00412" maxlength="20" autocomplete="off" required value="<?php echo esc_attr( null === $if_status ? '' : $if_status['number'] ); ?>">
+				<input id="if-verify-number" class="mono" type="text" name="number" placeholder="IF-2026-00412" maxlength="20" autocomplete="off" required value="<?php echo esc_attr( null !== $if_amb ? $if_amb['id'] : ( null === $if_status ? '' : $if_status['number'] ) ); ?>">
 			</div>
 			<button class="if-btn if-btn--primary" type="submit"><?php esc_html_e( 'Check', 'internfeel' ); ?></button>
 		</form>

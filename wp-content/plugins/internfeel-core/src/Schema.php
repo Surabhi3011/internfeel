@@ -9,6 +9,9 @@ declare(strict_types=1);
 
 namespace InternFeel;
 
+use InternFeel\Ambassadors\Links;
+use InternFeel\Ambassadors\Pages as AmbassadorPages;
+use InternFeel\Ambassadors\Tables;
 use InternFeel\Auth\Roles;
 use InternFeel\Certificates\Certificates;
 use InternFeel\Content\Content;
@@ -120,6 +123,21 @@ final class Schema {
 			// Yoast SEO kept the Blog archive's old /lists/ address as its canonical URL: rebuild those links.
 			12 => static function (): void {
 				self::reset_yoast_permalinks();
+			},
+			// Campus Ambassador Program (8 December 2026): its tables and the /r/a/{code}/ link rule.
+			13 => static function (): void {
+				Tables::create();
+				Links::rewrite();
+				flush_rewrite_rules( false );
+			},
+			// Ambassador program pages under /ambassadors/.
+			14 => static function (): void {
+				AmbassadorPages::rewrite();
+				flush_rewrite_rules( false );
+			},
+			// Ambassadors: when each last earned credit, for the leaderboard's tie-breaker.
+			15 => static function (): void {
+				Tables::create();
 			},
 		);
 	}

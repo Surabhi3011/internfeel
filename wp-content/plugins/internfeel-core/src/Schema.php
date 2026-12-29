@@ -16,6 +16,7 @@ use InternFeel\Auth\Roles;
 use InternFeel\Certificates\Certificates;
 use InternFeel\Content\Content;
 use InternFeel\Content\Pages;
+use InternFeel\Fields\Fields;
 
 defined( 'ABSPATH' ) || exit;
 
@@ -139,7 +140,44 @@ final class Schema {
 			15 => static function (): void {
 				Tables::create();
 			},
+			// Experiences from the old site were checked by hand at the time (29 December 2026): mark them Verified.
+			16 => static function (): void {
+				self::verify_migrated();
+			},
 		);
+	}
+
+	/**
+	 * Mark the old site's experiences Verified, except its articles and any that already have a proof
+	 * decision. No verified_by or verified_at: the old checks left no record of who or when.
+	 */
+	private static function verify_migrated(): void {
+		$ids = get_posts(
+			array(
+				'post_type'   => 'post',
+				'post_status' => 'any',
+				'fields'      => 'ids',
+				'numberposts' => -1,
+				'meta_query'  => array( // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- runs once.
+					array(
+						'key'     => Fields::PREFIX . 'legacy_wp_id',
+						'compare' => 'EXISTS',
+					),
+					array(
+						'key'   => Fields::PREFIX . 'import_kind',
+						'value' => 'experience',
+					),
+					array(
+						'key'   => Fields::PREFIX . 'verification_status',
+						'value' => 'not_submitted',
+					),
+				),
+			)
+		);
+		foreach ( $ids as $id ) {
+			update_post_meta( $id, Fields::PREFIX . 'verification_status', 'verified' );
+		}
+		delete_transient( 'if_search_counts' );
 	}
 
 	/**

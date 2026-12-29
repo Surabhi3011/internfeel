@@ -75,6 +75,29 @@ class SchemaTest extends WP_UnitTestCase {
 		$this->assertSame( '/%postname%/', get_option( 'permalink_structure' ) );
 	}
 
+	public function test_only_migrated_experiences_become_verified(): void {
+		$make = static function ( array $meta ): int {
+			$id = self::factory()->post->create();
+			foreach ( $meta as $key => $value ) {
+				update_post_meta( $id, '_if_' . $key, $value );
+			}
+			return $id;
+		};
+
+		$migrated = $make( array( 'legacy_wp_id' => 1, 'import_kind' => 'experience', 'verification_status' => 'not_submitted' ) );
+		$article  = $make( array( 'legacy_wp_id' => 2, 'import_kind' => 'article', 'verification_status' => 'not_submitted' ) );
+		$rejected = $make( array( 'legacy_wp_id' => 3, 'import_kind' => 'experience', 'verification_status' => 'rejected' ) );
+		$new      = $make( array( 'verification_status' => 'not_submitted' ) );
+
+		update_option( Schema::OPTION, 15 );
+		Schema::upgrade();
+
+		$this->assertSame( 'verified', get_post_meta( $migrated, '_if_verification_status', true ) );
+		$this->assertSame( 'not_submitted', get_post_meta( $article, '_if_verification_status', true ) );
+		$this->assertSame( 'rejected', get_post_meta( $rejected, '_if_verification_status', true ) );
+		$this->assertSame( 'not_submitted', get_post_meta( $new, '_if_verification_status', true ) );
+	}
+
 	public function test_running_every_step_again_changes_nothing(): void {
 		$archive_id = (int) get_option( Roles::ARCHIVE_OPTION );
 

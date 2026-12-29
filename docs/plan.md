@@ -86,6 +86,7 @@ The relaunch keeps the brand ("InternFeel", "peep before you leap"), the logo, t
 | Fonts | Schibsted Grotesk (headings), Atkinson Hyperlegible Next (reading text), IBM Plex Mono (numbers and codes), all self-hosted under the SIL Open Font License; no requests to Google |
 | Footer | On the light teal tint, never charcoal, because the logo has no reversed version |
 | Verified count | Shown on the home page trust strip from launch, starting at 0 |
+| Migrated experiences | Marked Verified: they were checked by hand when the old site published them, so they carry no proof files. Articles from the old site are not marked. New experiences still need proof. Decided 29 December 2026 |
 | Migrated view counts | Migrated experiences start at 0 views; there is no historical view data |
 | Display name | Free text the student types; left blank, the full name is shown (no auto-generated "First L."). The full name is always printed on certificates |
 | Newsletter | Sign-up band above the footer on every page, posting to a configurable endpoint (`IF_NEWSLETTER_ENDPOINT`); email service still open (section 10) |
@@ -219,7 +220,7 @@ The content was exported on 25 October 2026 (see the content export README). It 
    - imports the 6 comments with their original names.
 3. **Map:** old categories become type, field and location, and organisations and programmes are added to the master list. Old tags are dropped.
 4. **Extract:** the importer pulls stipend, duration and the "rate out of 10" line where it can find them. Anything missing goes on a review list.
-5. **Assign:** migrated experiences belong to the "InternFeel Archive" user and show the original student's name. They are marked "First published on InternFeel in {year}" and are not Verified.
+5. **Assign:** migrated experiences belong to the "InternFeel Archive" user and show the original student's name. They are marked "First published on InternFeel in {year}" and arrive not Verified; a one-time step marked them Verified on 29 December 2026 (section 4).
 6. **Skip:** the gibberish post (`kymlmu93um02iur24`) and the empty anonymous Livon post.
 7. **Review:** Surabhi reviews every migrated experience in wp-admin and completes missing fields, about 45 a day from 31 October to 4 November.
 8. **Check:** every old post URL in `url-list.txt` loads its rebuilt page, and no image is missing. Old category and tag URLs return 404; check Search Console and add redirects only where those URLs still get traffic.
